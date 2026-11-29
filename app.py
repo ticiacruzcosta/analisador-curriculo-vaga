@@ -19,7 +19,7 @@ from src.pdf_utils import PDFError, extrair_texto_pdf
 load_dotenv(override=True)
 
 st.set_page_config(
-    page_title="Analisador de Currículo × Vaga | UI/UX Design System",
+    page_title="Analisador de Currículo × Vaga",
     page_icon="📄",
     layout="wide",
 )
@@ -53,11 +53,6 @@ EXEMPLO_VAGA = (
     "- Noções de Design Systems e prototipação no Figma."
 )
 
-# Tokens e estilos do UI/UX Design System:
-# Primary: Electric Blue #2563EB | Sky #60A5FA
-# Success: Mint Green #10B981 | Sage #34D399
-# Accent:  Violet #8B5CF6 | Lavender #C4B5FD
-# Neutral: Charcoal #111827 | Gray #E5E7EB | Surface #F3F4F6
 st.markdown(
     """
     <style>
@@ -128,7 +123,7 @@ st.markdown(
         background-color: #FFFFFF !important;
       }
 
-      /* Navegação da Sidebar estilo Card "Navigation" */
+      /* Navegação da Sidebar */
       .ds-nav-item {
         display: flex;
         align-items: center;
@@ -156,7 +151,7 @@ st.markdown(
         display: inline-block;
       }
 
-      /* Pílulas e Tags do Design System */
+      /* Pílulas e Tags */
       .ds-tag {
         display: inline-flex;
         align-items: center;
@@ -182,7 +177,7 @@ st.markdown(
         color: #2563EB;
       }
 
-      /* Card de Score estilo Card de Perfil do Design System */
+      /* Círculo de Nota */
       .ds-score-circle {
         width: 72px;
         height: 72px;
@@ -222,7 +217,7 @@ chave_env_presente = bool(os.getenv("GEMINI_API_KEY"))
 tem_resultado = "resultado" in st.session_state
 
 # ---------------------------------------------------------------------------
-# SIDEBAR — Card "Navigation" do UI/UX Design System
+# SIDEBAR
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.markdown(
@@ -232,7 +227,7 @@ with st.sidebar:
             Analisador ATS
           </div>
           <div style="font-size: 0.78rem; color: #6B7280;">
-            Currículo × Vaga · UI/UX Design System
+            Compatibilidade Currículo × Vaga
           </div>
         </div>
         """,
@@ -248,11 +243,11 @@ with st.sidebar:
         f"""
         <div style="margin-bottom: 14px;">
           <div class="{nav_entrada_cls}">
-            <span>1. Entrada de Dados</span>
+            <span>1. Currículo e vaga</span>
             {dot_entrada}
           </div>
           <div class="{nav_result_cls}">
-            <span>2. Diagnóstico ATS</span>
+            <span>2. Resultado e melhorias</span>
             {dot_result}
           </div>
         </div>
@@ -261,19 +256,19 @@ with st.sidebar:
     )
 
     st.divider()
-    st.markdown("**Configuração da API**")
+    st.markdown("**Conexão com a IA**")
     api_key = st.text_input(
         "Chave da API Gemini",
         type="password",
-        placeholder="Usando chave do arquivo .env" if chave_env_presente else "Cole sua GEMINI_API_KEY",
-        help="Opcional se GEMINI_API_KEY estiver definida no arquivo .env.",
+        placeholder="Configurada via .env" if chave_env_presente else "Cole sua GEMINI_API_KEY",
+        help="Necessária apenas se você ainda não definiu GEMINI_API_KEY no arquivo .env.",
     )
     modelo = st.text_input("Modelo", value=os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
 
     api_conectada = bool(api_key or chave_env_presente)
     cor_toggle = "#2563EB" if api_conectada else "#D1D5DB"
     pos_toggle = "flex-end" if api_conectada else "flex-start"
-    texto_status = "API Conectada" if api_conectada else "Aguardando Chave"
+    texto_status = "Pronto para analisar" if api_conectada else "Chave pendente"
 
     st.markdown(
         f"""
@@ -287,7 +282,7 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    with st.expander("Tokens do Design System"):
+    with st.expander("Especificações do Design System"):
         st.markdown(
             """
             <div style="font-size:0.76rem; color:#4B5563; line-height:1.6;">
@@ -296,19 +291,18 @@ with st.sidebar:
               <div><strong style="color:#10B981;">● Success:</strong> Mint Green <code>#10B981</code></div>
               <div><strong style="color:#8B5CF6;">● Accent:</strong> Violet <code>#8B5CF6</code></div>
               <div><strong style="color:#111827;">● Neutral:</strong> Charcoal <code>#111827</code></div>
-              <div style="margin-top:4px;"><strong>Tipografia:</strong> Inter · Grid 8pt · Radius 8/12/16px</div>
+              <div style="margin-top:4px;"><strong>Tipografia:</strong> Inter · Grid 8pt · Raios 8/12/16px</div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
     st.caption(
-        "Privacidade: na camada gratuita do Gemini, o Google pode processar os textos enviados. "
-        "Remova CPF, telefone e endereço antes de analisar."
+        "Privacidade: evite enviar CPF, telefone ou endereço. Na camada gratuita, os textos são processados pela API do Google Gemini."
     )
 
 # ---------------------------------------------------------------------------
-# CABEÇALHO PRINCIPAL + BOTÃO TERTIARY "PREENCHER EXEMPLO"
+# CABEÇALHO PRINCIPAL + BOTÃO "TESTAR COM EXEMPLO"
 # ---------------------------------------------------------------------------
 col_titulo, col_exemplo = st.columns([3.5, 1.2], vertical_alignment="center")
 with col_titulo:
@@ -316,14 +310,14 @@ with col_titulo:
         """
         <div>
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-            <span class="ds-tag ds-tag-sky" style="margin:0;">UI/UX Design System</span>
-            <span style="font-size:0.78rem; color:#6B7280; font-weight:500;">Simulador de Triagem ATS</span>
+            <span class="ds-tag ds-tag-sky" style="margin:0;">Triagem ATS com IA</span>
+            <span style="font-size:0.78rem; color:#6B7280; font-weight:500;">Análise objetiva e sem dados inventados</span>
           </div>
           <h1 style="font-size:1.65rem; font-weight:800; color:#111827; margin:0; letter-spacing:-0.025em;">
-            Comparar Currículo com Vaga
+            Descubra se o seu currículo passa na triagem da vaga
           </h1>
           <p style="font-size:0.9rem; color:#6B7280; margin-top:4px; margin-bottom:0;">
-            Envie seu currículo e cole a descrição da vaga para avaliar compatibilidade, palavras-chave e sugestões de reescrita.
+            Identifique termos ausentes, lacunas técnicas e como reescrever suas experiências em segundos.
           </p>
         </div>
         """,
@@ -331,7 +325,7 @@ with col_titulo:
     )
 
 with col_exemplo:
-    if st.button("Preencher exemplo", type="secondary", use_container_width=True):
+    if st.button("Testar com exemplo", type="secondary", use_container_width=True):
         st.session_state["cv_texto"] = EXEMPLO_CV
         st.session_state["vaga_texto"] = EXEMPLO_VAGA
         st.rerun()
@@ -348,35 +342,35 @@ with col_cv:
         st.markdown(
             """
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-              <span style="font-size:0.95rem; font-weight:700; color:#111827;">1. Seu Currículo</span>
-              <span class="ds-tag ds-tag-sky" style="margin:0;">PDF ou Texto</span>
+              <span style="font-size:0.95rem; font-weight:700; color:#111827;">1. Seu currículo</span>
+              <span class="ds-tag ds-tag-sky" style="margin:0;">PDF ou texto</span>
             </div>
             """,
             unsafe_allow_html=True,
         )
-        aba_pdf, aba_texto = st.tabs(["Enviar arquivo PDF", "Colar texto do currículo"])
+        aba_pdf, aba_texto = st.tabs(["Upload de PDF", "Colar texto"])
         with aba_pdf:
             arquivo = st.file_uploader(
-                "Selecione um PDF com texto selecionável",
+                "Envie seu currículo em PDF (texto selecionável)",
                 type=["pdf"],
-                help="Documentos escaneados como imagem não possuem texto selecionável.",
+                help="PDFs escaneados como imagem não têm texto extraível; nesse caso, use a aba 'Colar texto'.",
             )
             if arquivo:
                 st.markdown(
-                    f'<span class="ds-tag ds-tag-mint">✓ Arquivo carregado: {html.escape(arquivo.name)}</span>',
+                    f'<span class="ds-tag ds-tag-mint">✓ {html.escape(arquivo.name)} pronto para análise</span>',
                     unsafe_allow_html=True,
                 )
         with aba_texto:
             texto_colado = st.text_area(
-                "Texto completo do currículo",
+                "Conteúdo do currículo",
                 height=210,
                 key="cv_texto",
-                placeholder="Cole aqui suas experiências, formação, projetos e tecnologias...",
+                placeholder="Cole suas experiências profissionais, formação acadêmica e habilidades técnicas...",
             )
 
         qtd_cv = len((st.session_state.get("cv_texto") or "").strip())
-        status_cv = "PDF selecionado" if arquivo else f"{qtd_cv} / 15.000 caracteres no texto"
-        st.caption(f"Status: {status_cv} · Remova dados sensíveis (CPF, telefone, endereço).")
+        resumo_entrada = "PDF carregado" if arquivo else f"{qtd_cv} / 15.000 caracteres"
+        st.caption(f"{resumo_entrada} · Omita dados pessoais sensíveis.")
 
 with col_vaga:
     with st.container(border=True):
@@ -384,32 +378,32 @@ with col_vaga:
         st.markdown(
             f"""
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-              <span style="font-size:0.95rem; font-weight:700; color:#111827;">2. Descrição da Vaga</span>
+              <span style="font-size:0.95rem; font-weight:700; color:#111827;">2. Descrição da vaga</span>
               <span class="ds-tag ds-tag-sky" style="margin:0;">{qtd_vaga} / 15.000 caract.</span>
             </div>
             """,
             unsafe_allow_html=True,
         )
         vaga = st.text_area(
-            "Cole os requisitos obrigatórios, desejáveis e responsabilidades da vaga",
+            "Anúncio completo da vaga",
             height=265,
             key="vaga_texto",
-            placeholder="Cole aqui a descrição completa da vaga...",
+            placeholder="Cole aqui as responsabilidades, requisitos obrigatórios e diferenciais pedidos pela empresa...",
         )
-        st.caption("Inclua requisitos técnicos, senioridade esperada e diferenciais da vaga.")
+        st.caption("Quanto mais completa a descrição da vaga, mais precisa será a sua nota.")
 
-if st.button("Analisar Compatibilidade →", type="primary", use_container_width=True):
+if st.button("Analisar currículo para esta vaga →", type="primary", use_container_width=True):
     try:
         curriculo = extrair_texto_pdf(arquivo) if arquivo else texto_colado
         cliente = criar_cliente(api_key or None)
-        with st.spinner("Analisando currículo e requisitos da vaga com Gemini..."):
+        with st.spinner("Comparando seu currículo com os requisitos da vaga..."):
             st.session_state["resultado"] = analisar(curriculo, vaga, cliente, modelo)
     except (PDFError, ConfigError, AnaliseError) as e:
         st.session_state.pop("resultado", None)
         st.error(str(e))
 
 # ---------------------------------------------------------------------------
-# SEÇÃO 2: DIAGNÓSTICO ATS (CARDS DO DESIGN SYSTEM)
+# SEÇÃO 2: RESULTADO DA ANÁLISE
 # ---------------------------------------------------------------------------
 r = st.session_state.get("resultado")
 if r:
@@ -419,10 +413,10 @@ if r:
         <div style="display:flex; align-items:center; justify-content:space-between; margin: 8px 0 12px 0;">
           <div>
             <h2 style="font-size:1.25rem; font-weight:800; color:#111827; margin:0;">
-              Diagnóstico de Compatibilidade ATS
+              Resultado da análise
             </h2>
             <p style="font-size:0.82rem; color:#6B7280; margin:2px 0 0 0;">
-              Rubrica ponderada: 50% requisitos obrigatórios · 20% desejáveis · 20% senioridade · 10% estrutura ATS
+              Composição da nota: 50% requisitos obrigatórios · 20% desejáveis · 20% senioridade · 10% leitura por ATS
             </p>
           </div>
         </div>
@@ -432,7 +426,6 @@ if r:
 
     col_score, col_parecer = st.columns([4.5, 7.5], gap="medium")
 
-    # Card Esquerdo: Score + 3 Métricas alinhadas (inspirado no Profile Card do Design System)
     with col_score:
         with st.container(border=True):
             faixa = faixa_nota(r.nota_compatibilidade)
@@ -448,21 +441,21 @@ if r:
                     {html.escape(faixa)}
                   </div>
                   <div style="font-size:0.78rem; color:#6B7280; margin-top:2px;">
-                    Nota de Compatibilidade (0 a 100)
+                    Pontuação geral (0 a 100)
                   </div>
 
                   <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid #E5E7EB;">
                     <div>
                       <div style="font-size:1.1rem; font-weight:800; color:#10B981;">{qtd_ok}</div>
-                      <div style="font-size:0.74rem; color:#6B7280;">Encontradas</div>
+                      <div style="font-size:0.74rem; color:#6B7280;">Presentes</div>
                     </div>
                     <div>
                       <div style="font-size:1.1rem; font-weight:800; color:#8B5CF6;">{qtd_falta}</div>
-                      <div style="font-size:0.74rem; color:#6B7280;">Ausentes</div>
+                      <div style="font-size:0.74rem; color:#6B7280;">Faltantes</div>
                     </div>
                     <div>
                       <div style="font-size:1.1rem; font-weight:800; color:#2563EB;">{qtd_melhorias}</div>
-                      <div style="font-size:0.74rem; color:#6B7280;">Melhorias</div>
+                      <div style="font-size:0.74rem; color:#6B7280;">Ajustes</div>
                     </div>
                   </div>
                 </div>
@@ -471,32 +464,31 @@ if r:
             )
             st.progress(r.nota_compatibilidade / 100)
             st.download_button(
-                "↓ Baixar Relatório (.md)",
+                "↓ Baixar análise em Markdown (.md)",
                 resultado_para_markdown(r),
                 file_name="analise-curriculo.md",
                 mime="text/markdown",
                 use_container_width=True,
             )
 
-    # Card Direito: Avaliação Geral + Pílulas Mint Green (#10B981) e Violet (#8B5CF6)
     with col_parecer:
         with st.container(border=True):
             tags_ok = "".join(
                 f'<span class="ds-tag ds-tag-mint">✓ {html.escape(k)}</span>'
                 for k in r.palavras_chave_encontradas
-            ) or '<span style="font-size:0.82rem; color:#6B7280;">Nenhuma palavra-chave identificada.</span>'
+            ) or '<span style="font-size:0.82rem; color:#6B7280;">Nenhum termo correspondente encontrado.</span>'
 
             tags_falta = "".join(
                 f'<span class="ds-tag ds-tag-violet">+ {html.escape(k)}</span>'
                 for k in r.palavras_chave_ausentes
-            ) or '<span style="font-size:0.82rem; color:#6B7280;">Nenhuma palavra-chave ausente.</span>'
+            ) or '<span style="font-size:0.82rem; color:#6B7280;">Todos os termos principais estão presentes.</span>'
 
             st.markdown(
                 f"""
                 <div>
                   <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-                    <span style="font-size:0.95rem; font-weight:700; color:#111827;">Avaliação Geral & Palavras-Chave</span>
-                    <span class="ds-tag ds-tag-mint" style="margin:0;">Match {r.nota_compatibilidade}%</span>
+                    <span style="font-size:0.95rem; font-weight:700; color:#111827;">Diagnóstico geral e palavras-chave</span>
+                    <span class="ds-tag ds-tag-mint" style="margin:0;">{r.nota_compatibilidade}% de aderência</span>
                   </div>
                   <p style="font-size:0.88rem; color:#374151; line-height:1.55; margin-bottom:14px;">
                     {html.escape(r.resumo)}
@@ -504,14 +496,14 @@ if r:
 
                   <div style="padding-top:12px; border-top:1px solid #E5E7EB; margin-bottom:10px;">
                     <div style="font-size:0.78rem; font-weight:700; color:#374151; margin-bottom:6px;">
-                      Palavras-chave encontradas no currículo
+                      Termos da vaga já presentes no seu currículo
                     </div>
                     <div>{tags_ok}</div>
                   </div>
 
                   <div style="padding-top:10px; border-top:1px solid #E5E7EB;">
                     <div style="font-size:0.78rem; font-weight:700; color:#374151; margin-bottom:6px;">
-                      Palavras-chave da vaga ausentes no currículo
+                      Termos da vaga que faltam incluir
                     </div>
                     <div>{tags_falta}</div>
                   </div>
@@ -525,7 +517,7 @@ if r:
     with col_fortes:
         with st.container(border=True):
             st.markdown(
-                '<div style="font-size:0.92rem; font-weight:700; color:#111827; margin-bottom:8px;">Pontos Fortes Identificados</div>',
+                '<div style="font-size:0.92rem; font-weight:700; color:#111827; margin-bottom:8px;">O que joga a seu favor</div>',
                 unsafe_allow_html=True,
             )
             for item in r.pontos_fortes:
@@ -534,24 +526,24 @@ if r:
     with col_lacunas:
         with st.container(border=True):
             st.markdown(
-                '<div style="font-size:0.92rem; font-weight:700; color:#111827; margin-bottom:8px;">Lacunas em Relação à Vaga</div>',
+                '<div style="font-size:0.92rem; font-weight:700; color:#111827; margin-bottom:8px;">Pontos de atenção e lacunas</div>',
                 unsafe_allow_html=True,
             )
             if r.lacunas:
                 for item in r.lacunas:
                     st.markdown(f"- {item}")
             else:
-                st.caption("Nenhuma lacuna crítica apontada.")
+                st.caption("Nenhuma lacuna relevante identificada para esta vaga.")
 
     # Linha 3: Sugestões de Reescrita (Antes × Depois)
     st.markdown(
         """
         <div style="margin: 14px 0 8px 0;">
           <h3 style="font-size:1.05rem; font-weight:800; color:#111827; margin:0;">
-            Sugestões de Reescrita (Antes × Depois)
+            Como melhorar seu currículo para esta vaga
           </h3>
           <p style="font-size:0.8rem; color:#6B7280; margin:2px 0 0 0;">
-            Reescritas baseadas exclusivamente nos fatos do seu currículo. Substitua marcadores entre colchetes pelos seus números reais.
+            Sugestões fiéis ao seu histórico — substitua os campos entre colchetes pelos seus números reais.
           </p>
         </div>
         """,
@@ -563,13 +555,13 @@ if r:
             st.markdown(
                 f"""
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-                  <span style="font-size:0.88rem; font-weight:700; color:#111827;">Melhoria {n}</span>
-                  <span class="ds-tag ds-tag-sky" style="margin:0;">Otimização ATS</span>
+                  <span style="font-size:0.88rem; font-weight:700; color:#111827;">Sugestão {n}</span>
+                  <span class="ds-tag ds-tag-sky" style="margin:0;">Alto impacto na triagem</span>
                 </div>
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
                   <div class="ds-box-original">
                     <div style="font-size:0.74rem; font-weight:700; color:#6B7280; text-transform:uppercase; margin-bottom:4px;">
-                      Trecho original
+                      Como está hoje
                     </div>
                     <div style="font-size:0.85rem; color:#374151; line-height:1.5;">
                       {html.escape(m.trecho_original)}
@@ -577,7 +569,7 @@ if r:
                   </div>
                   <div class="ds-box-sugestao">
                     <div style="font-size:0.74rem; font-weight:700; color:#2563EB; text-transform:uppercase; margin-bottom:4px;">
-                      Sugestão otimizada
+                      Como reescrever
                     </div>
                     <div style="font-size:0.85rem; color:#111827; font-weight:500; line-height:1.5;">
                       {html.escape(m.sugestao)}
@@ -585,7 +577,7 @@ if r:
                   </div>
                 </div>
                 <div style="font-size:0.79rem; color:#6B7280; margin-top:10px;">
-                  <strong>Por que melhorar:</strong> {html.escape(m.motivo)}
+                  <strong>Por que funciona:</strong> {html.escape(m.motivo)}
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -596,13 +588,13 @@ if r:
         st.markdown(
             """
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-              <span style="font-size:0.95rem; font-weight:700; color:#111827;">Resumo Profissional Sugerido</span>
-              <span class="ds-tag ds-tag-mint" style="margin:0;">Pronto para copiar</span>
+              <span style="font-size:0.95rem; font-weight:700; color:#111827;">Resumo profissional pronto para usar</span>
+              <span class="ds-tag ds-tag-mint" style="margin:0;">Copie em 1 clique</span>
             </div>
             """,
             unsafe_allow_html=True,
         )
         st.code(r.resumo_profissional_sugerido, language=None)
         st.caption(
-            "Revise tudo antes de usar: a IA pode cometer erros e só você sabe o que é verdade no seu histórico profissional."
+            "Revise antes de aplicar: valide se todos os termos refletem com precisão a sua trajetória."
         )
