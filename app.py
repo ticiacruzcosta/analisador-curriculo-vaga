@@ -227,7 +227,7 @@ with st.sidebar:
             Analisador ATS
           </div>
           <div style="font-size: 0.78rem; color: #6B7280;">
-            Compatibilidade Currículo × Vaga
+            Alinhamento Currículo × Vaga
           </div>
         </div>
         """,
@@ -247,7 +247,7 @@ with st.sidebar:
             {dot_entrada}
           </div>
           <div class="{nav_result_cls}">
-            <span>2. Resultado e melhorias</span>
+            <span>2. Índice e melhorias</span>
             {dot_result}
           </div>
         </div>
@@ -256,14 +256,14 @@ with st.sidebar:
     )
 
     st.divider()
-    st.markdown("**Conexão com a IA**")
+    st.markdown("**Motor de IA (Gemini)**")
     api_key = st.text_input(
         "Chave da API Gemini",
         type="password",
         placeholder="Configurada via .env" if chave_env_presente else "Cole sua GEMINI_API_KEY",
         help="Necessária apenas se você ainda não definiu GEMINI_API_KEY no arquivo .env.",
     )
-    modelo = st.text_input("Modelo", value=os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
+    modelo = st.text_input("Modelo ativo", value=os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
 
     api_conectada = bool(api_key or chave_env_presente)
     cor_toggle = "#2563EB" if api_conectada else "#D1D5DB"
@@ -302,7 +302,7 @@ with st.sidebar:
     )
 
 # ---------------------------------------------------------------------------
-# CABEÇALHO PRINCIPAL + BOTÃO "TESTAR COM EXEMPLO"
+# CABEÇALHO PRINCIPAL (H1 + KICKER + SUBTÍTULO ORIENTADO A BENEFÍCIO)
 # ---------------------------------------------------------------------------
 col_titulo, col_exemplo = st.columns([3.5, 1.2], vertical_alignment="center")
 with col_titulo:
@@ -310,14 +310,14 @@ with col_titulo:
         """
         <div>
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-            <span class="ds-tag ds-tag-sky" style="margin:0;">Triagem ATS com IA</span>
-            <span style="font-size:0.78rem; color:#6B7280; font-weight:500;">Análise objetiva e sem dados inventados</span>
+            <span class="ds-tag ds-tag-sky" style="margin:0;">Otimização para ATS</span>
+            <span style="font-size:0.78rem; color:#6B7280; font-weight:500;">IA fiel ao seu histórico profissional</span>
           </div>
           <h1 style="font-size:1.65rem; font-weight:800; color:#111827; margin:0; letter-spacing:-0.025em;">
-            Descubra se o seu currículo passa na triagem da vaga
+            Adapte seu currículo para a vaga certa e passe pelos filtros ATS
           </h1>
           <p style="font-size:0.9rem; color:#6B7280; margin-top:4px; margin-bottom:0;">
-            Identifique termos ausentes, lacunas técnicas e como reescrever suas experiências em segundos.
+            Compare suas experiências com os requisitos do anúncio, descubra quais palavras-chave faltam e receba reescritas prontas para aplicar.
           </p>
         </div>
         """,
@@ -333,7 +333,7 @@ with col_exemplo:
 st.write("")
 
 # ---------------------------------------------------------------------------
-# SEÇÃO 1: FORMULÁRIO EM 2 CARTÕES (CURRÍCULO × VAGA)
+# SEÇÃO 1: FORMULÁRIO EM 2 CARTÕES (PARALELISMO VERBAL NOS TÍTULOS)
 # ---------------------------------------------------------------------------
 col_cv, col_vaga = st.columns(2, gap="medium")
 
@@ -341,9 +341,14 @@ with col_cv:
     with st.container(border=True):
         st.markdown(
             """
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-              <span style="font-size:0.95rem; font-weight:700; color:#111827;">1. Seu currículo</span>
-              <span class="ds-tag ds-tag-sky" style="margin:0;">PDF ou texto</span>
+            <div style="margin-bottom:8px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <h2 style="font-size:0.98rem; font-weight:700; color:#111827; margin:0;">1. Envie ou cole seu currículo</h2>
+                <span class="ds-tag ds-tag-sky" style="margin:0;">PDF ou texto</span>
+              </div>
+              <p style="font-size:0.78rem; color:#6B7280; margin:2px 0 0 0;">
+                Base real das suas experiências, projetos e competências técnicas.
+              </p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -363,7 +368,7 @@ with col_cv:
         with aba_texto:
             texto_colado = st.text_area(
                 "Conteúdo do currículo",
-                height=210,
+                height=195,
                 key="cv_texto",
                 placeholder="Cole suas experiências profissionais, formação acadêmica e habilidades técnicas...",
             )
@@ -377,16 +382,21 @@ with col_vaga:
         qtd_vaga = len((st.session_state.get("vaga_texto") or "").strip())
         st.markdown(
             f"""
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-              <span style="font-size:0.95rem; font-weight:700; color:#111827;">2. Descrição da vaga</span>
-              <span class="ds-tag ds-tag-sky" style="margin:0;">{qtd_vaga} / 15.000 caract.</span>
+            <div style="margin-bottom:8px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <h2 style="font-size:0.98rem; font-weight:700; color:#111827; margin:0;">2. Cole os requisitos da vaga</h2>
+                <span class="ds-tag ds-tag-sky" style="margin:0;">{qtd_vaga} / 15.000 caract.</span>
+              </div>
+              <p style="font-size:0.78rem; color:#6B7280; margin:2px 0 0 0;">
+                O anúncio completo define as palavras-chave e o nível de senioridade avaliados.
+              </p>
             </div>
             """,
             unsafe_allow_html=True,
         )
         vaga = st.text_area(
             "Anúncio completo da vaga",
-            height=265,
+            height=250,
             key="vaga_texto",
             placeholder="Cole aqui as responsabilidades, requisitos obrigatórios e diferenciais pedidos pela empresa...",
         )
@@ -403,7 +413,7 @@ if st.button("Analisar currículo para esta vaga →", type="primary", use_conta
         st.error(str(e))
 
 # ---------------------------------------------------------------------------
-# SEÇÃO 2: RESULTADO DA ANÁLISE
+# SEÇÃO 2: RELATÓRIO DE ADERÊNCIA (H2 E SUBTÍTULOS ESCANEÁVEIS)
 # ---------------------------------------------------------------------------
 r = st.session_state.get("resultado")
 if r:
@@ -413,10 +423,10 @@ if r:
         <div style="display:flex; align-items:center; justify-content:space-between; margin: 8px 0 12px 0;">
           <div>
             <h2 style="font-size:1.25rem; font-weight:800; color:#111827; margin:0;">
-              Resultado da análise
+              Índice de Aderência à Vaga
             </h2>
             <p style="font-size:0.82rem; color:#6B7280; margin:2px 0 0 0;">
-              Composição da nota: 50% requisitos obrigatórios · 20% desejáveis · 20% senioridade · 10% leitura por ATS
+              Nota calculada sobre 4 critérios de recrutamento: 50% requisitos obrigatórios · 20% desejáveis · 20% senioridade · 10% legibilidade ATS
             </p>
           </div>
         </div>
@@ -441,21 +451,21 @@ if r:
                     {html.escape(faixa)}
                   </div>
                   <div style="font-size:0.78rem; color:#6B7280; margin-top:2px;">
-                    Pontuação geral (0 a 100)
+                    Pontuação de triagem (0 a 100)
                   </div>
 
                   <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:16px; padding-top:14px; border-top:1px solid #E5E7EB;">
                     <div>
                       <div style="font-size:1.1rem; font-weight:800; color:#10B981;">{qtd_ok}</div>
-                      <div style="font-size:0.74rem; color:#6B7280;">Presentes</div>
+                      <div style="font-size:0.74rem; color:#6B7280;">Confirmadas</div>
                     </div>
                     <div>
                       <div style="font-size:1.1rem; font-weight:800; color:#8B5CF6;">{qtd_falta}</div>
-                      <div style="font-size:0.74rem; color:#6B7280;">Faltantes</div>
+                      <div style="font-size:0.74rem; color:#6B7280;">Ausentes</div>
                     </div>
                     <div>
                       <div style="font-size:1.1rem; font-weight:800; color:#2563EB;">{qtd_melhorias}</div>
-                      <div style="font-size:0.74rem; color:#6B7280;">Ajustes</div>
+                      <div style="font-size:0.74rem; color:#6B7280;">Reescritas</div>
                     </div>
                   </div>
                 </div>
@@ -487,7 +497,7 @@ if r:
                 f"""
                 <div>
                   <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-                    <span style="font-size:0.95rem; font-weight:700; color:#111827;">Diagnóstico geral e palavras-chave</span>
+                    <h3 style="font-size:0.95rem; font-weight:700; color:#111827; margin:0;">Parecer do Recrutador & Mapa de Palavras-Chave</h3>
                     <span class="ds-tag ds-tag-mint" style="margin:0;">{r.nota_compatibilidade}% de aderência</span>
                   </div>
                   <p style="font-size:0.88rem; color:#374151; line-height:1.55; margin-bottom:14px;">
@@ -496,14 +506,14 @@ if r:
 
                   <div style="padding-top:12px; border-top:1px solid #E5E7EB; margin-bottom:10px;">
                     <div style="font-size:0.78rem; font-weight:700; color:#374151; margin-bottom:6px;">
-                      Termos da vaga já presentes no seu currículo
+                      Competências confirmadas no currículo
                     </div>
                     <div>{tags_ok}</div>
                   </div>
 
                   <div style="padding-top:10px; border-top:1px solid #E5E7EB;">
                     <div style="font-size:0.78rem; font-weight:700; color:#374151; margin-bottom:6px;">
-                      Termos da vaga que faltam incluir
+                      Palavras-chave exigidas pela vaga e ausentes no texto
                     </div>
                     <div>{tags_falta}</div>
                   </div>
@@ -512,12 +522,17 @@ if r:
                 unsafe_allow_html=True,
             )
 
-    # Linha 2: Pontos Fortes e Lacunas
+    # Linha 2: Diferenciais e Lacunas (Títulos paralelos e objetivos)
     col_fortes, col_lacunas = st.columns(2, gap="medium")
     with col_fortes:
         with st.container(border=True):
             st.markdown(
-                '<div style="font-size:0.92rem; font-weight:700; color:#111827; margin-bottom:8px;">O que joga a seu favor</div>',
+                """
+                <div style="margin-bottom:8px;">
+                  <h3 style="font-size:0.92rem; font-weight:700; color:#111827; margin:0;">Diferenciais que destacam seu perfil</h3>
+                  <p style="font-size:0.76rem; color:#6B7280; margin:2px 0 0 0;">Pontos do seu histórico já alinhados ao que a empresa procura</p>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
             for item in r.pontos_fortes:
@@ -526,7 +541,12 @@ if r:
     with col_lacunas:
         with st.container(border=True):
             st.markdown(
-                '<div style="font-size:0.92rem; font-weight:700; color:#111827; margin-bottom:8px;">Pontos de atenção e lacunas</div>',
+                """
+                <div style="margin-bottom:8px;">
+                  <h3 style="font-size:0.92rem; font-weight:700; color:#111827; margin:0;">Requisitos da vaga ainda não comprovados</h3>
+                  <p style="font-size:0.76rem; color:#6B7280; margin:2px 0 0 0;">Competências ou experiências ausentes que podem reduzir sua nota na triagem</p>
+                </div>
+                """,
                 unsafe_allow_html=True,
             )
             if r.lacunas:
@@ -539,11 +559,11 @@ if r:
     st.markdown(
         """
         <div style="margin: 14px 0 8px 0;">
-          <h3 style="font-size:1.05rem; font-weight:800; color:#111827; margin:0;">
-            Como melhorar seu currículo para esta vaga
-          </h3>
+          <h2 style="font-size:1.1rem; font-weight:800; color:#111827; margin:0;">
+            Reescritas de Alto Impacto (Antes × Depois)
+          </h2>
           <p style="font-size:0.8rem; color:#6B7280; margin:2px 0 0 0;">
-            Sugestões fiéis ao seu histórico — substitua os campos entre colchetes pelos seus números reais.
+            Substitua trechos vagos por conquistas claras sem inventar experiências — basta preencher os colchetes com seus números reais.
           </p>
         </div>
         """,
@@ -555,13 +575,13 @@ if r:
             st.markdown(
                 f"""
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
-                  <span style="font-size:0.88rem; font-weight:700; color:#111827;">Sugestão {n}</span>
-                  <span class="ds-tag ds-tag-sky" style="margin:0;">Alto impacto na triagem</span>
+                  <h3 style="font-size:0.88rem; font-weight:700; color:#111827; margin:0;">Reescrita recomendada #{n}</h3>
+                  <span class="ds-tag ds-tag-sky" style="margin:0;">Otimização para ATS</span>
                 </div>
                 <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
                   <div class="ds-box-original">
                     <div style="font-size:0.74rem; font-weight:700; color:#6B7280; text-transform:uppercase; margin-bottom:4px;">
-                      Como está hoje
+                      Versão atual no currículo
                     </div>
                     <div style="font-size:0.85rem; color:#374151; line-height:1.5;">
                       {html.escape(m.trecho_original)}
@@ -569,7 +589,7 @@ if r:
                   </div>
                   <div class="ds-box-sugestao">
                     <div style="font-size:0.74rem; font-weight:700; color:#2563EB; text-transform:uppercase; margin-bottom:4px;">
-                      Como reescrever
+                      Versão otimizada para a vaga
                     </div>
                     <div style="font-size:0.85rem; color:#111827; font-weight:500; line-height:1.5;">
                       {html.escape(m.sugestao)}
@@ -577,7 +597,7 @@ if r:
                   </div>
                 </div>
                 <div style="font-size:0.79rem; color:#6B7280; margin-top:10px;">
-                  <strong>Por que funciona:</strong> {html.escape(m.motivo)}
+                  <strong>Ganho na triagem:</strong> {html.escape(m.motivo)}
                 </div>
                 """,
                 unsafe_allow_html=True,
@@ -587,9 +607,14 @@ if r:
     with st.container(border=True):
         st.markdown(
             """
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
-              <span style="font-size:0.95rem; font-weight:700; color:#111827;">Resumo profissional pronto para usar</span>
-              <span class="ds-tag ds-tag-mint" style="margin:0;">Copie em 1 clique</span>
+            <div style="margin-bottom:6px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <h3 style="font-size:0.95rem; font-weight:700; color:#111827; margin:0;">Resumo Profissional Personalizado para o Topo do Currículo</h3>
+                <span class="ds-tag ds-tag-mint" style="margin:0;">Copie em 1 clique</span>
+              </div>
+              <p style="font-size:0.78rem; color:#6B7280; margin:2px 0 0 0;">
+                Síntese de 3 a 4 linhas direcionada para esta vaga, construída apenas com fatos do seu currículo.
+              </p>
             </div>
             """,
             unsafe_allow_html=True,
