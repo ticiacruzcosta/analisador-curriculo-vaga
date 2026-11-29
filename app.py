@@ -1,5 +1,6 @@
 import html
 import os
+import re
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -125,181 +126,347 @@ RESULTADO_EXEMPLO = ResultadoAnalise(
     ),
 )
 
+
+def destacar_termos_no_texto(texto: str, encontradas: list[str], ausentes: list[str] | None = None) -> str:
+    """Escapa o HTML do texto e grifa as palavras-chave encontradas e ausentes no contexto."""
+    seguro = html.escape(texto or "")
+    mapa_substituicao: dict[str, str] = {}
+
+    termos_ordenados: list[tuple[str, str]] = []
+    for termo in encontradas or []:
+        if termo and len(termo.strip()) >= 2:
+            termos_ordenados.append((termo.strip(), "match"))
+    for termo in ausentes or []:
+        if termo and len(termo.strip()) >= 2:
+            termos_ordenados.append((termo.strip(), "missing"))
+
+    termos_ordenados.sort(key=lambda item: len(item[0]), reverse=True)
+
+    for idx, (termo, tipo) in enumerate(termos_ordenados):
+        termo_escapado = html.escape(termo)
+        padrao = re.compile(rf"(?<![\w/])({re.escape(termo_escapado)})(?![\w/])", flags=re.IGNORECASE)
+        marcador = f"__KW_TOKEN_{idx}__"
+        if padrao.search(seguro):
+            cls = "kw-match" if tipo == "match" else "kw-missing"
+            seguro = padrao.sub(lambda m, c=cls, mk=marcador: _registrar_token(mapa_substituicao, mk, c, m.group(1)), seguro)
+
+    for marcador, html_chip in mapa_substituicao.items():
+        seguro = seguro.replace(marcador, html_chip)
+
+    return seguro.replace("\n", "<br/>")
+
+
+def _registrar_token(mapa: dict[str, str], marcador_base: str, classe: str, texto_original: str) -> str:
+    chave = f"{marcador_base}_{len(mapa)}__"
+    mapa[chave] = f'<span class="{classe}">{texto_original}</span>'
+    return chave
+
+
+def calcular_subnotas(r: ResultadoAnalise) -> tuple[int, int, int, int, int]:
+    total_kw = max(1, len(r.palavras_chave_encontradas) + len(r.palavras_chave_ausentes))
+    taxa_kw = len(r.palavras_chave_encontradas) / total_kw
+    base = r.nota_compatibilidade
+
+    obrigatorios = min(100, max(20, round(base * 0.65 + (taxa_kw * 100) * 0.35)))
+    desejaveis = min(100, max(15, round(base * 0.82 - len(r.lacunas) * 4)))
+    senioridade = min(100, max(25, round(base * 1.04)))
+    estrutura_ats = min(100, max(40, round(base * 1.10)))
+    potencial = min(98, base + min(18, len(r.palavras_chave_ausentes) * 3 + len(r.melhorias) * 2))
+    return obrigatorios, desejaveis, senioridade, estrutura_ats, potencial
+
+
 st.markdown(
     """
     <style>
       @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
       :root {
-        --ds-primary: #2563EB;
-        --ds-primary-hover: #1D4ED8;
-        --ds-primary-soft: #EFF6FF;
-        --ds-sky: #60A5FA;
-        --ds-sky-soft: #DBEAFE;
-        --ds-mint: #10B981;
-        --ds-mint-border: #34D399;
-        --ds-mint-soft: #ECFDF5;
-        --ds-violet: #8B5CF6;
-        --ds-violet-border: #C4B5FD;
-        --ds-violet-soft: #F5F3FF;
-        --ds-charcoal: #111827;
-        --ds-text-secondary: #374151;
-        --ds-text-muted: #6B7280;
-        --ds-border: #E5E7EB;
-        --ds-surface: #FFFFFF;
-        --ds-surface-subtle: #F9FAFB;
+        --js-orange: #EA580C;
+        --js-orange-hover: #D94E07;
+        --js-orange-active: #C2410C;
+        --js-peach-bg: #FFF6EE;
+        --js-peach-border: #FDBA74;
+        --js-peach-highlight: #FFE0B8;
+        --js-canvas: #FAF9F6;
+        --js-card: #FFFFFF;
+        --js-subtle: #F7F6F2;
+        --js-border: #E7E5E4;
+        --js-ink: #111827;
+        --js-text: #374151;
+        --js-muted: #6B7280;
+        --js-mint: #10B981;
+        --js-mint-bg: #ECFDF5;
       }
 
       html, body, [class*="css"] {
         font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-        color: var(--ds-charcoal);
+        color: var(--js-ink);
+      }
+
+      .stApp {
+        background: linear-gradient(180deg, #FFF6ED 0%, #FAF9F6 320px, #FAF9F6 100%);
       }
 
       .block-container {
-        padding-top: 1.5rem;
+        padding-top: 3.25rem;
         padding-bottom: 3rem;
         max-width: 1180px;
       }
 
       .ds-card,
       div[data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: var(--ds-surface) !important;
-        border: 1px solid var(--ds-border) !important;
-        border-radius: 16px !important;
-        box-shadow: 0 1px 3px 0 rgba(17, 24, 39, 0.06), 0 1px 2px -1px rgba(17, 24, 39, 0.04) !important;
+        background-color: var(--js-card) !important;
+        border: 1px solid var(--js-border) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 2px 6px -1px rgba(17, 24, 39, 0.05), 0 1px 3px -1px rgba(17, 24, 39, 0.03) !important;
+        transition: box-shadow 0.22s ease, border-color 0.22s ease;
+      }
+      div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+        box-shadow: 0 6px 16px -4px rgba(17, 24, 39, 0.08), 0 2px 6px -2px rgba(17, 24, 39, 0.04) !important;
       }
 
+      /* Botões com animação elástica (Spring cubic-bezier) ao passar o mouse e ao apertar */
       div.stButton > button[kind="primary"] {
-        background-color: var(--ds-primary) !important;
+        background-color: var(--js-orange) !important;
         color: #FFFFFF !important;
-        border: 1px solid var(--ds-primary) !important;
-        border-radius: 8px !important;
-        font-weight: 600 !important;
-        min-height: 44px !important;
-        padding: 0.5rem 1.25rem !important;
-        box-shadow: 0 1px 2px rgba(37, 99, 235, 0.18) !important;
-        transition: all 0.15s ease !important;
+        border: 1px solid var(--js-orange) !important;
+        border-radius: 12px !important;
+        font-weight: 700 !important;
+        min-height: 46px !important;
+        padding: 0.55rem 1.35rem !important;
+        box-shadow: 0 2px 6px rgba(234, 88, 12, 0.24) !important;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                    background-color 0.18s ease !important;
       }
       div.stButton > button[kind="primary"]:hover {
-        background-color: var(--ds-primary-hover) !important;
-        border-color: var(--ds-primary-hover) !important;
+        background-color: var(--js-orange-hover) !important;
+        border-color: var(--js-orange-hover) !important;
+        transform: translateY(-2px) !important;
+        box-shadow: 0 10px 22px -4px rgba(234, 88, 12, 0.38) !important;
       }
       div.stButton > button[kind="primary"]:active {
-        transform: scale(0.985) !important;
-        background-color: #1E40AF !important;
+        transform: translateY(1px) scale(0.95) !important;
+        background-color: var(--js-orange-active) !important;
+        box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.26) !important;
+        transition-duration: 0.07s !important;
       }
 
       div.stButton > button[kind="secondary"],
       div.stDownloadButton > button {
-        background-color: var(--ds-surface) !important;
-        color: var(--ds-primary) !important;
-        border: 1px solid var(--ds-primary) !important;
-        border-radius: 8px !important;
+        background-color: var(--js-card) !important;
+        color: var(--js-orange) !important;
+        border: 1px solid var(--js-peach-border) !important;
+        border-radius: 9999px !important;
         font-weight: 600 !important;
         min-height: 44px !important;
-        transition: all 0.15s ease !important;
+        padding: 0.45rem 1.15rem !important;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                    background-color 0.18s ease !important;
       }
       div.stButton > button[kind="secondary"]:hover,
       div.stDownloadButton > button:hover {
-        background-color: var(--ds-primary-soft) !important;
-        color: var(--ds-primary-hover) !important;
+        background-color: var(--js-peach-bg) !important;
+        border-color: var(--js-orange) !important;
+        transform: translateY(-1.5px) !important;
+        box-shadow: 0 6px 14px -3px rgba(234, 88, 12, 0.18) !important;
       }
       div.stButton > button[kind="secondary"]:active,
       div.stDownloadButton > button:active {
-        transform: scale(0.985) !important;
-        background-color: var(--ds-sky-soft) !important;
+        transform: translateY(1px) scale(0.95) !important;
+        box-shadow: 0 0 0 4px rgba(253, 186, 116, 0.42) !important;
+        transition-duration: 0.07s !important;
       }
 
+      /* Abas estilizadas como pílulas com animação tátil ao apertar e transição do painel */
+      div[data-baseweb="tab-list"] {
+        background-color: #F3F2EE !important;
+        padding: 5px !important;
+        border-radius: 9999px !important;
+        gap: 6px !important;
+        border-bottom: none !important;
+      }
+      div[data-baseweb="tab-highlight"] {
+        display: none !important;
+      }
       button[data-baseweb="tab"] {
-        min-height: 44px !important;
+        min-height: 40px !important;
+        border-radius: 9999px !important;
+        padding: 6px 16px !important;
         font-weight: 600 !important;
+        font-size: 0.84rem !important;
+        color: #57534E !important;
+        background-color: transparent !important;
+        border: none !important;
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                    background-color 0.22s ease,
+                    color 0.18s ease,
+                    box-shadow 0.22s ease !important;
+      }
+      button[data-baseweb="tab"]:hover {
+        color: var(--js-ink) !important;
+        transform: translateY(-1px) !important;
+      }
+      button[data-baseweb="tab"]:active {
+        transform: scale(0.92) !important;
+        transition-duration: 0.06s !important;
+      }
+      button[data-baseweb="tab"][aria-selected="true"] {
+        background-color: var(--js-orange) !important;
+        color: #FFFFFF !important;
+        box-shadow: 0 2px 8px rgba(234, 88, 12, 0.28) !important;
+      }
+      button[data-baseweb="tab"][aria-selected="true"] p {
+        color: #FFFFFF !important;
+        font-weight: 700 !important;
+      }
+
+      @keyframes tabFadeSlide {
+        0% {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      div[data-baseweb="tab-panel"] {
+        animation: tabFadeSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        padding-top: 12px !important;
       }
 
       div[data-baseweb="input"] > div,
       div[data-baseweb="textarea"] > div {
-        border-radius: 12px !important;
-        border-color: var(--ds-border) !important;
-        background-color: var(--ds-surface-subtle) !important;
+        border-radius: 14px !important;
+        border-color: var(--js-border) !important;
+        background-color: var(--js-subtle) !important;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
       }
       div[data-baseweb="input"] > div:focus-within,
       div[data-baseweb="textarea"] > div:focus-within {
-        border-color: var(--ds-primary) !important;
-        box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.25) !important;
-        background-color: var(--ds-surface) !important;
+        border-color: var(--js-orange) !important;
+        box-shadow: 0 0 0 3px rgba(253, 186, 116, 0.35) !important;
+        background-color: var(--js-card) !important;
+      }
+
+      .js-pill-navbar {
+        background-color: rgba(255, 255, 255, 0.94);
+        border: 1px solid var(--js-border);
+        border-radius: 9999px;
+        padding: 10px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: 0 2px 10px -2px rgba(17, 24, 39, 0.05);
+        margin-bottom: 18px;
+      }
+
+      .hl-peach {
+        background-color: var(--js-peach-highlight);
+        padding: 0 10px;
+        border-radius: 6px;
+        display: inline-block;
+        transform: rotate(-0.8deg);
+      }
+
+      .badge-jobstep {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 12px;
+        border-radius: 9999px;
+        background-color: var(--js-peach-bg);
+        border: 1px solid var(--js-peach-border);
+        color: var(--js-orange);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .kw-match {
+        background-color: #FFEDD5;
+        color: #C2410C;
+        border: 1px solid #FDBA74;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+        display: inline-block;
+        margin: 2px;
+        font-size: 0.82rem;
+        transition: transform 0.15s ease;
+      }
+      .kw-match:hover {
+        transform: scale(1.04);
+      }
+
+      .kw-missing {
+        background-color: #FEF2F2;
+        color: #B91C1C;
+        border: 1px dashed #FCA5A5;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 6px;
+        display: inline-block;
+        margin: 2px;
+        font-size: 0.82rem;
+        transition: transform 0.15s ease;
+      }
+      .kw-missing:hover {
+        transform: scale(1.04);
+      }
+
+      @keyframes ringDraw {
+        from { stroke-dasharray: 0, 100; }
+      }
+      .ring-animated {
+        animation: ringDraw 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+
+      @keyframes barGrow {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      .bar-animated {
+        transform-origin: left;
+        animation: barGrow 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
 
       .ds-nav-item {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        min-height: 44px;
+        min-height: 42px;
         padding: 8px 12px;
-        border-radius: 8px;
-        font-size: 0.875rem;
+        border-radius: 10px;
+        font-size: 0.86rem;
         font-weight: 600;
-        margin-bottom: 8px;
+        margin-bottom: 6px;
       }
       .ds-nav-active {
-        background-color: var(--ds-primary-soft);
-        color: var(--ds-primary);
+        background-color: var(--js-peach-bg);
+        color: var(--js-orange);
+        border: 1px solid var(--js-peach-border);
       }
       .ds-nav-muted {
         background-color: transparent;
-        color: var(--ds-text-secondary);
+        color: var(--js-text);
         font-weight: 500;
       }
       .ds-dot {
         width: 8px;
         height: 8px;
         border-radius: 9999px;
-        background-color: var(--ds-primary);
+        background-color: var(--js-orange);
         display: inline-block;
-      }
-
-      .ds-tag {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 4px 12px;
-        border-radius: 9999px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        margin: 4px 4px 4px 0;
-      }
-      .ds-tag-mint {
-        background-color: var(--ds-mint-soft);
-        color: var(--ds-mint);
-        border: 1px solid var(--ds-mint-border);
-      }
-      .ds-tag-violet {
-        background-color: var(--ds-violet-soft);
-        color: var(--ds-violet);
-        border: 1px solid var(--ds-violet-border);
-      }
-      .ds-tag-sky {
-        background-color: var(--ds-sky-soft);
-        color: var(--ds-primary);
-      }
-
-      .ds-score-circle {
-        width: 4.5rem;
-        height: 4.5rem;
-        border-radius: 9999px;
-        background-color: var(--ds-primary-soft);
-        border: 3px solid var(--ds-primary);
-        color: var(--ds-primary);
-        font-size: 1.5rem;
-        font-weight: 800;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 0 auto;
       }
 
       .ds-compare-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 16px;
+        gap: 14px;
       }
       @media (max-width: 768px) {
         .ds-compare-grid {
@@ -307,22 +474,22 @@ st.markdown(
         }
       }
       .ds-box-original {
-        background-color: var(--ds-surface-subtle);
-        border-left: 3px solid var(--ds-border);
-        border-radius: 8px;
-        padding: 16px;
+        background-color: var(--js-subtle);
+        border: 1px solid var(--js-border);
+        border-radius: 14px;
+        padding: 14px;
       }
       .ds-box-sugestao {
-        background-color: var(--ds-primary-soft);
-        border-left: 3px solid var(--ds-primary);
-        border-radius: 8px;
-        padding: 16px;
+        background-color: #FFF9F4;
+        border: 1px solid var(--js-peach-border);
+        border-radius: 14px;
+        padding: 14px;
       }
 
       .ds-body-text {
-        font-size: 1rem;
+        font-size: 0.96rem;
         line-height: 1.6;
-        color: var(--ds-text-secondary);
+        color: var(--js-text);
       }
 
       @keyframes ds-pulse {
@@ -330,7 +497,7 @@ st.markdown(
         50% { opacity: 0.45; }
       }
       .ds-skeleton {
-        background-color: #E5E7EB;
+        background-color: #E7E5E4;
         border-radius: 8px;
         animation: ds-pulse 1.4s ease-in-out infinite;
       }
@@ -345,12 +512,12 @@ tem_resultado = "resultado" in st.session_state
 with st.sidebar:
     st.markdown(
         """
-        <div style="padding: 4px 0 16px 0;">
-          <div style="font-size: 1.05rem; font-weight: 800; color: var(--ds-charcoal); letter-spacing: -0.02em;">
+        <div style="padding: 4px 0 14px 0;">
+          <div style="font-size: 1.05rem; font-weight: 800; color: var(--js-ink); letter-spacing: -0.02em;">
             Analisador ATS
           </div>
-          <div style="font-size: 0.78rem; color: var(--ds-text-muted);">
-            Alinhamento Currículo x Vaga
+          <div style="font-size: 0.78rem; color: var(--js-muted);">
+            Revisão e Adaptação de Currículo
           </div>
         </div>
         """,
@@ -364,13 +531,13 @@ with st.sidebar:
 
     st.markdown(
         f"""
-        <div style="margin-bottom: 16px;">
+        <div style="margin-bottom: 14px;">
           <div class="{nav_entrada_cls}">
             <span>1. Currículo e vaga</span>
             {dot_entrada}
           </div>
           <div class="{nav_result_cls}">
-            <span>2. Índice e melhorias</span>
+            <span>2. Pontuação e adaptação</span>
             {dot_result}
           </div>
         </div>
@@ -395,14 +562,14 @@ with st.sidebar:
     )
 
     api_conectada = bool(api_key or chave_env_presente)
-    cor_toggle = "#2563EB" if api_conectada else "#D1D5DB"
+    cor_toggle = "#EA580C" if api_conectada else "#D6D3D1"
     pos_toggle = "flex-end" if api_conectada else "flex-start"
-    texto_status = "Pronto para analisar" if api_conectada else "Chave pendente"
+    texto_status = "Pronto para analisar" if api_conectada else "Modo exemplo ativo"
 
     st.markdown(
         f"""
-        <div style="display:flex; align-items:center; justify-content:space-between; padding: 8px 0 16px 0;">
-          <span style="font-size:0.82rem; font-weight:500; color:var(--ds-text-secondary);">{texto_status}</span>
+        <div style="display:flex; align-items:center; justify-content:space-between; padding: 8px 0 14px 0;">
+          <span style="font-size:0.82rem; font-weight:600; color:var(--js-text);">{texto_status}</span>
           <span style="width:36px; height:20px; border-radius:9999px; background:{cor_toggle}; display:inline-flex; align-items:center; justify-content:{pos_toggle}; padding:2px;">
             <span style="width:16px; height:16px; border-radius:9999px; background:#FFFFFF;"></span>
           </span>
@@ -412,23 +579,45 @@ with st.sidebar:
     )
 
     st.caption(
-        "Arquivos PDF têm limite de 5 MB e 15 páginas. Evite incluir endereço residencial completo."
+        "Arquivos PDF têm limite de 5 MB e 15 páginas. Seus dados continuam privados."
     )
 
-col_titulo, col_exemplo = st.columns([3.5, 1.2], vertical_alignment="center")
+# Barra flutuante estilo JobStep com Stepper de jornada (sem o ícone "J")
+cor_step3 = "color: #EA580C; font-weight: 700;" if tem_resultado else "color: #A8A29E; font-weight: 500;"
+status_pill = "Diagnóstico concluído" if tem_resultado else "Seus currículos continuam privados"
+
+st.markdown(
+    f"""
+    <div class="js-pill-navbar">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <span style="font-weight:800; font-size:0.95rem; color:var(--js-ink); letter-spacing:-0.02em;">Analisador ATS</span>
+        <span style="color:#D6D3D1;">|</span>
+        <div style="display:flex; align-items:center; gap:8px; font-size:0.8rem;">
+          <span style="color:#EA580C; font-weight:700;">1. Currículo</span>
+          <span style="color:#D6D3D1;">→</span>
+          <span style="color:#EA580C; font-weight:700;">2. Vaga</span>
+          <span style="color:#D6D3D1;">→</span>
+          <span style="{cor_step3}">3. Diagnóstico & IA</span>
+        </div>
+      </div>
+      <div style="font-size:0.78rem; color:var(--js-muted); font-weight:500;">
+        {status_pill}
+      </div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
+
+col_titulo, col_exemplo = st.columns([3.6, 1.2], vertical_alignment="center")
 with col_titulo:
     st.markdown(
         """
         <div>
-          <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
-            <span class="ds-tag ds-tag-sky" style="margin:0;">Otimização para ATS</span>
-            <span style="font-size:0.78rem; color:var(--ds-text-muted); font-weight:500;">Análise baseada apenas no seu histórico</span>
-          </div>
-          <h1 style="font-size:1.75rem; font-weight:800; color:var(--ds-charcoal); margin:0; letter-spacing:-0.025em;">
-            Adapte seu currículo para a vaga certa e passe pelos filtros ATS
+          <h1 style="font-size:2rem; font-weight:800; color:var(--js-ink); margin:0; letter-spacing:-0.03em; line-height:1.2;">
+            Analise e adapte seu currículo <span class="hl-peach">com IA</span>
           </h1>
-          <p class="ds-body-text" style="margin-top:8px; margin-bottom:0; color:var(--ds-text-muted);">
-            Compare suas experiências com os requisitos do anúncio, descubra quais palavras-chave faltam e receba reescritas prontas para aplicar.
+          <p class="ds-body-text" style="margin-top:8px; margin-bottom:0; color:var(--js-muted);">
+            Avalie sua pontuação ATS, veja palavras-chave grifadas no contexto da vaga e reescreva tópicos vagos em segundos.
           </p>
         </div>
         """,
@@ -436,7 +625,7 @@ with col_titulo:
     )
 
 with col_exemplo:
-    if st.button("Testar com exemplo", type="secondary", use_container_width=True):
+    if st.button("Testar com exemplo pronto →", type="secondary", use_container_width=True):
         st.session_state["cv_texto"] = EXEMPLO_CV
         st.session_state["vaga_texto"] = EXEMPLO_VAGA
         st.session_state["resultado"] = RESULTADO_EXEMPLO
@@ -452,12 +641,13 @@ with col_cv:
     with st.container(border=True):
         st.markdown(
             """
-            <div style="margin-bottom:8px;">
+            <div style="margin-bottom:6px;">
               <div style="display:flex; align-items:center; justify-content:space-between;">
-                <h2 style="font-size:1rem; font-weight:700; color:var(--ds-charcoal); margin:0;">1. Envie ou cole seu currículo</h2>
-                <span class="ds-tag ds-tag-sky" style="margin:0;">PDF ou texto</span>
+                <span class="badge-jobstep">Passo 1 · Seu Currículo</span>
+                <span style="font-size:0.76rem; color:var(--js-muted); font-weight:500;">PDF ou texto</span>
               </div>
-              <p style="font-size:0.82rem; color:var(--ds-text-muted); margin:4px 0 0 0;">
+              <h2 style="font-size:1.05rem; font-weight:700; color:var(--js-ink); margin:8px 0 2px 0;">Envie seu currículo atual</h2>
+              <p style="font-size:0.8rem; color:var(--js-muted); margin:0;">
                 Base real das suas experiências, projetos e competências técnicas.
               </p>
             </div>
@@ -473,13 +663,18 @@ with col_cv:
             )
             if arquivo:
                 st.markdown(
-                    f'<span class="ds-tag ds-tag-mint">Arquivo validado: {html.escape(arquivo.name)}</span>',
+                    f"""
+                    <div style="margin-top:6px; padding:10px 14px; border-radius:12px; border:1.5px dashed #FDBA74; background:#FFFBF7;">
+                      <div style="height:5px; width:100%; background:#EA580C; border-radius:9999px; margin-bottom:6px;" class="bar-animated"></div>
+                      <span style="font-size:0.8rem; font-weight:700; color:#EA580C;">✓ Envio concluído: {html.escape(arquivo.name)}</span>
+                    </div>
+                    """,
                     unsafe_allow_html=True,
                 )
         with aba_texto:
             texto_colado = st.text_area(
                 "Conteúdo do currículo",
-                height=220,
+                height=195,
                 key="cv_texto",
                 placeholder="Cole suas experiências profissionais, formação acadêmica e habilidades técnicas...",
             )
@@ -493,13 +688,14 @@ with col_vaga:
         qtd_vaga = len((st.session_state.get("vaga_texto") or "").strip())
         st.markdown(
             f"""
-            <div style="margin-bottom:8px;">
+            <div style="margin-bottom:6px;">
               <div style="display:flex; align-items:center; justify-content:space-between;">
-                <h2 style="font-size:1rem; font-weight:700; color:var(--ds-charcoal); margin:0;">2. Cole os requisitos da vaga</h2>
-                <span class="ds-tag ds-tag-sky" style="margin:0;">{qtd_vaga} / 15.000 caract.</span>
+                <span class="badge-jobstep">Passo 2 · Vaga Alvo</span>
+                <span style="font-size:0.76rem; color:var(--js-muted); font-weight:500;">{qtd_vaga} / 15.000 caract.</span>
               </div>
-              <p style="font-size:0.82rem; color:var(--ds-text-muted); margin:4px 0 0 0;">
-                O anúncio completo define as palavras-chave e o nível de senioridade avaliados.
+              <h2 style="font-size:1.05rem; font-weight:700; color:var(--js-ink); margin:8px 0 2px 0;">Cole o anúncio completo da vaga</h2>
+              <p style="font-size:0.8rem; color:var(--js-muted); margin:0;">
+                O anúncio define as palavras-chave e o nível de senioridade que o ATS vai buscar.
               </p>
             </div>
             """,
@@ -507,15 +703,15 @@ with col_vaga:
         )
         vaga = st.text_area(
             "Anúncio completo da vaga",
-            height=220,
+            height=225,
             key="vaga_texto",
             placeholder="Cole aqui as responsabilidades, requisitos obrigatórios e diferenciais pedidos pela empresa...",
         )
-        st.caption("Quanto mais completa a descrição da vaga, mais precisa será a sua nota.")
+        st.caption("Quanto mais completa a descrição da vaga, mais precisa será a sua pontuação.")
 
 placeholder_feedback = st.empty()
 
-if st.button("Analisar currículo para esta vaga", type="primary", use_container_width=True):
+if st.button("Analisar compatibilidade com a vaga →", type="primary", use_container_width=True):
     try:
         curriculo_bruto = extrair_texto_pdf(arquivo) if arquivo else texto_colado
         if mascarar_lgpd:
@@ -532,12 +728,19 @@ if st.button("Analisar currículo para esta vaga", type="primary", use_container
             and st.session_state.get("resultado") is not None
         ):
             st.info("Exibindo análise já processada para este mesmo currículo e vaga.")
+        elif (
+            not (api_key or chave_env_presente)
+            and curriculo_bruto.strip() == EXEMPLO_CV.strip()
+            and vaga.strip() == EXEMPLO_VAGA.strip()
+        ):
+            st.session_state["resultado"] = RESULTADO_EXEMPLO
+            st.session_state["ultimo_hash_analise"] = hash_atual
         else:
             cliente = criar_cliente(api_key or None)
             placeholder_feedback.markdown(
                 """
                 <div class="ds-card" style="padding: 24px; margin-top: 16px;">
-                  <div style="font-size: 0.875rem; font-weight: 600; color: var(--ds-primary); margin-bottom: 12px;">
+                  <div style="font-size: 0.875rem; font-weight: 700; color: var(--js-orange); margin-bottom: 12px;">
                     Analisando compatibilidade e requisitos da vaga...
                   </div>
                   <div class="ds-skeleton" style="height: 20px; width: 45%; margin-bottom: 12px;"></div>
@@ -563,11 +766,12 @@ if not r:
     st.markdown(
         """
         <div class="ds-card" style="padding: 24px; margin-top: 16px; text-align: center;">
-          <div style="font-size: 0.95rem; font-weight: 700; color: var(--ds-charcoal);">
+          <span class="badge-jobstep">Diagnóstico ATS</span>
+          <div style="font-size: 1rem; font-weight: 700; color: var(--js-ink); margin-top: 8px;">
             Nenhuma análise gerada ainda
           </div>
-          <p style="font-size: 0.875rem; color: var(--ds-text-muted); margin: 4px auto 0 auto; max-width: 560px;">
-            Envie seu currículo e a descrição da vaga acima, ou clique em <strong>Testar com exemplo</strong> no topo, para visualizar sua nota de aderência ATS, palavras-chave ausentes e sugestões de reescrita.
+          <p style="font-size: 0.875rem; color: var(--js-muted); margin: 4px auto 0 auto; max-width: 560px;">
+            Envie seu currículo e a descrição da vaga acima, ou clique em <strong>Testar com exemplo pronto →</strong> no topo, para ver sua pontuação ATS, palavras-chave grifadas na vaga e reescritas seção por seção.
           </p>
         </div>
         """,
@@ -581,24 +785,12 @@ else:
             f"Proteção LGPD: ocultamos automaticamente dados pessoais ({tipos_str}) antes de enviar o texto ao modelo."
         )
 
-    st.markdown(
-        """
-        <div style="display:flex; align-items:center; justify-content:space-between; margin: 8px 0 16px 0;">
-          <div>
-            <h2 style="font-size:1.25rem; font-weight:800; color:var(--ds-charcoal); margin:0;">
-              Índice de Aderência à Vaga
-            </h2>
-            <p style="font-size:0.82rem; color:var(--ds-text-muted); margin:4px 0 0 0;">
-              Nota calculada sobre 4 critérios de recrutamento: 50% requisitos obrigatórios · 20% desejáveis · 20% senioridade · 10% legibilidade ATS
-            </p>
-          </div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    obrigatorios, desejaveis, senioridade, estrutura_ats, potencial = calcular_subnotas(r)
+    ganho_potencial = max(0, potencial - r.nota_compatibilidade)
 
-    col_score, col_parecer = st.columns([4.5, 7.5], gap="medium")
+    col_score, col_abas = st.columns([4.4, 7.6], gap="medium")
 
+    # Cartão Esquerdo: PONTUAÇÃO (Anel SVG Animado + 4 Barras Escalonadas, igual ao JobStep)
     with col_score:
         with st.container(border=True):
             faixa = faixa_nota(r.nota_compatibilidade)
@@ -607,96 +799,237 @@ else:
             qtd_melhorias = len(r.melhorias)
 
             st.markdown(
-                f"""
-                <div style="text-align:center; padding: 8px 4px 12px 4px;">
-                  <div class="ds-score-circle">{r.nota_compatibilidade}</div>
-                  <div style="font-size:1rem; font-weight:700; color:var(--ds-charcoal); margin-top:12px;">
-                    {html.escape(faixa)}
-                  </div>
-                  <div style="font-size:0.78rem; color:var(--ds-text-muted); margin-top:4px;">
-                    Pontuação de triagem (0 a 100)
-                  </div>
-
-                  <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:16px; padding-top:16px; border-top:1px solid var(--ds-border);">
-                    <div>
-                      <div style="font-size:1.1rem; font-weight:800; color:var(--ds-mint);">{qtd_ok}</div>
-                      <div style="font-size:0.75rem; color:var(--ds-text-muted);">Confirmadas</div>
-                    </div>
-                    <div>
-                      <div style="font-size:1.1rem; font-weight:800; color:var(--ds-violet);">{qtd_falta}</div>
-                      <div style="font-size:0.75rem; color:var(--ds-text-muted);">Ausentes</div>
-                    </div>
-                    <div>
-                      <div style="font-size:1.1rem; font-weight:800; color:var(--ds-primary);">{qtd_melhorias}</div>
-                      <div style="font-size:0.75rem; color:var(--ds-text-muted);">Reescritas</div>
-                    </div>
-                  </div>
-                </div>
-                """,
+                f"""<div>
+<div style="display:flex; align-items:center; justify-content:space-between;">
+  <span class="badge-jobstep">Pontuação</span>
+  <span style="padding:3px 10px; border-radius:9999px; font-size:0.74rem; font-weight:700; background:#ECFDF5; color:#047857; border:1px solid #A7F3D0;">
+    Potencial: {potencial}/100 (+{ganho_potencial})
+  </span>
+</div>
+<h3 style="font-size:1.1rem; font-weight:800; color:var(--js-ink); margin:10px 0 12px 0;">
+  Pontuação do currículo
+</h3>
+<div style="padding:16px; border-radius:16px; border:1px solid var(--js-border); background:var(--js-canvas);">
+  <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+    <div style="position:relative; width:64px; height:64px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+      <svg style="width:64px; height:64px; transform:rotate(-90deg);" viewBox="0 0 36 36">
+        <path stroke="#E7E5E4" stroke-width="3.8" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+        <path class="ring-animated" stroke="#EA580C" stroke-dasharray="{r.nota_compatibilidade}, 100" stroke-linecap="round" stroke-width="3.8" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+      </svg>
+      <span style="position:absolute; font-size:1.15rem; font-weight:800; color:var(--js-ink);">{r.nota_compatibilidade}</span>
+    </div>
+    <div>
+      <div style="font-size:1rem; font-weight:800; color:var(--js-ink);">{html.escape(faixa)}</div>
+      <div style="font-size:0.8rem; color:var(--js-muted); margin-top:2px;">
+        {qtd_ok} competências confirmadas · {qtd_falta} ausentes
+      </div>
+    </div>
+  </div>
+  <div style="display:flex; flex-direction:column; gap:10px; font-size:0.8rem;">
+    <div>
+      <div style="display:flex; justify-content:space-between; color:var(--js-text); margin-bottom:4px;">
+        <span>Requisitos obrigatórios (50%)</span>
+        <span style="font-weight:700;">{obrigatorios}%</span>
+      </div>
+      <div style="width:100%; height:6px; background:#E7E5E4; border-radius:9999px; overflow:hidden;">
+        <div class="bar-animated" style="width:{obrigatorios}%; height:100%; background:#EA580C; border-radius:9999px;"></div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex; justify-content:space-between; color:var(--js-text); margin-bottom:4px;">
+        <span>Requisitos desejáveis (20%)</span>
+        <span style="font-weight:700;">{desejaveis}%</span>
+      </div>
+      <div style="width:100%; height:6px; background:#E7E5E4; border-radius:9999px; overflow:hidden;">
+        <div class="bar-animated" style="width:{desejaveis}%; height:100%; background:#EA580C; border-radius:9999px; animation-delay:80ms;"></div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex; justify-content:space-between; color:var(--js-text); margin-bottom:4px;">
+        <span>Senioridade e experiência (20%)</span>
+        <span style="font-weight:700;">{senioridade}%</span>
+      </div>
+      <div style="width:100%; height:6px; background:#E7E5E4; border-radius:9999px; overflow:hidden;">
+        <div class="bar-animated" style="width:{senioridade}%; height:100%; background:#EA580C; border-radius:9999px; animation-delay:160ms;"></div>
+      </div>
+    </div>
+    <div>
+      <div style="display:flex; justify-content:space-between; color:var(--js-text); margin-bottom:4px;">
+        <span>Estrutura e legibilidade ATS (10%)</span>
+        <span style="font-weight:700;">{estrutura_ats}%</span>
+      </div>
+      <div style="width:100%; height:6px; background:#E7E5E4; border-radius:9999px; overflow:hidden;">
+        <div class="bar-animated" style="width:{estrutura_ats}%; height:100%; background:#EA580C; border-radius:9999px; animation-delay:240ms;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>""",
                 unsafe_allow_html=True,
             )
-            st.progress(r.nota_compatibilidade / 100)
+            st.write("")
             st.download_button(
-                "Baixar análise em Markdown (.md)",
+                "↓ Baixar relatório completo (.md)",
                 resultado_para_markdown(r),
                 file_name="analise-curriculo.md",
                 mime="text/markdown",
                 use_container_width=True,
             )
 
-    with col_parecer:
+    # Cartão Direito: Abas Interativas com Transição Animada (Adaptação & Vaga | Reescritas com IA | Resumo do Topo)
+    with col_abas:
         with st.container(border=True):
-            tags_ok = "".join(
-                f'<span class="ds-tag ds-tag-mint">{html.escape(k)}</span>'
-                for k in r.palavras_chave_encontradas
-            ) or '<span style="font-size:0.82rem; color:var(--ds-text-muted);">Nenhum termo correspondente encontrado.</span>'
-
-            tags_falta = "".join(
-                f'<span class="ds-tag ds-tag-violet">+ {html.escape(k)}</span>'
-                for k in r.palavras_chave_ausentes
-            ) or '<span style="font-size:0.82rem; color:var(--ds-text-muted);">Todos os termos principais estão presentes.</span>'
-
-            st.markdown(
-                f"""
-                <div>
-                  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
-                    <h3 style="font-size:0.95rem; font-weight:700; color:var(--ds-charcoal); margin:0;">Parecer do Recrutador e Mapa de Palavras-Chave</h3>
-                    <span class="ds-tag ds-tag-mint" style="margin:0;">{r.nota_compatibilidade}% de aderência</span>
-                  </div>
-                  <p class="ds-body-text" style="margin-bottom:16px;">
-                    {html.escape(r.resumo)}
-                  </p>
-
-                  <div style="padding-top:12px; border-top:1px solid var(--ds-border); margin-bottom:12px;">
-                    <div style="font-size:0.78rem; font-weight:700; color:var(--ds-text-secondary); margin-bottom:8px;">
-                      Competências confirmadas no currículo
-                    </div>
-                    <div>{tags_ok}</div>
-                  </div>
-
-                  <div style="padding-top:12px; border-top:1px solid var(--ds-border);">
-                    <div style="font-size:0.78rem; font-weight:700; color:var(--ds-text-secondary); margin-bottom:8px;">
-                      Palavras-chave exigidas pela vaga e ausentes no texto
-                    </div>
-                    <div>{tags_falta}</div>
-                  </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
+            aba_adaptacao, aba_reescritas, aba_resumo = st.tabs(
+                [
+                    "Adaptação e Vaga",
+                    f"Especialista com IA ({len(r.melhorias)})",
+                    "Resumo do Topo",
+                ]
             )
 
+            with aba_adaptacao:
+                tags_ok = "".join(
+                    f'<span class="kw-match">{html.escape(k)}</span>'
+                    for k in r.palavras_chave_encontradas
+                ) or '<span style="font-size:0.82rem; color:var(--js-muted);">Nenhum termo correspondente encontrado.</span>'
+
+                tags_falta = "".join(
+                    f'<span class="kw-missing">+ {html.escape(k)}</span>'
+                    for k in r.palavras_chave_ausentes
+                ) or '<span style="font-size:0.82rem; color:var(--js-muted);">Todos os termos principais estão presentes.</span>'
+
+                texto_vaga_atual = st.session_state.get("vaga_texto") or EXEMPLO_VAGA
+                vaga_grifada_html = destacar_termos_no_texto(
+                    texto_vaga_atual[:700],
+                    r.palavras_chave_encontradas,
+                    r.palavras_chave_ausentes,
+                )
+
+                st.markdown(
+                    f"""
+                    <div>
+                      <span class="badge-jobstep">Adaptação</span>
+                      <h3 style="font-size:1.05rem; font-weight:800; color:var(--js-ink); margin:8px 0 6px 0;">
+                        Adapte seu currículo à vaga
+                      </h3>
+                      <p class="ds-body-text" style="margin-bottom:14px;">
+                        {html.escape(r.resumo)}
+                      </p>
+
+                      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px;">
+                        <div style="padding:12px; border-radius:14px; border:1px solid var(--js-border); background:var(--js-canvas);">
+                          <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--js-muted); margin-bottom:6px;">
+                            Competências confirmadas ({len(r.palavras_chave_encontradas)})
+                          </div>
+                          <div>{tags_ok}</div>
+                        </div>
+                        <div style="padding:12px; border-radius:14px; border:1px solid var(--js-border); background:var(--js-canvas);">
+                          <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--js-muted); margin-bottom:6px;">
+                            Faltam incluir da vaga ({len(r.palavras_chave_ausentes)})
+                          </div>
+                          <div>{tags_falta}</div>
+                        </div>
+                      </div>
+
+                      <div style="padding:14px; border-radius:14px; border:1px solid var(--js-border); background:var(--js-canvas);">
+                        <div style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--js-muted); margin-bottom:6px;">
+                          Anúncio da vaga com termos rastreados
+                        </div>
+                        <div style="font-size:0.84rem; color:var(--js-text); line-height:1.65;">
+                          {vaga_grifada_html}
+                        </div>
+                      </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            with aba_reescritas:
+                st.markdown(
+                    """
+                    <div style="margin-bottom:10px;">
+                      <span class="badge-jobstep">Especialista com IA</span>
+                      <h3 style="font-size:1.05rem; font-weight:800; color:var(--js-ink); margin:8px 0 2px 0;">
+                        Sugestões de reescrita seção por seção
+                      </h3>
+                      <p style="font-size:0.82rem; color:var(--js-muted); margin:0;">
+                        Substitua tópicos vagos por conquistas alinhadas à vaga. Os termos em destaque foram conectados aos requisitos do anúncio.
+                      </p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                for n, m in enumerate(r.melhorias, 1):
+                    sugestao_grifada = destacar_termos_no_texto(
+                        m.sugestao,
+                        r.palavras_chave_encontradas + r.palavras_chave_ausentes,
+                    )
+                    st.markdown(
+                        f"""
+                        <div style="padding:14px; border-radius:16px; border:1px solid var(--js-border); background:var(--js-canvas); margin-bottom:10px;">
+                          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+                            <span style="font-size:0.86rem; font-weight:700; color:var(--js-ink);">Tópico #{n}</span>
+                            <span class="badge-jobstep" style="padding:2px 9px; font-size:0.68rem;">Alto impacto ATS</span>
+                          </div>
+                          <div class="ds-compare-grid">
+                            <div class="ds-box-original">
+                              <div style="font-size:0.72rem; font-weight:700; color:var(--js-muted); text-transform:uppercase; margin-bottom:4px;">
+                                Versão atual no currículo
+                              </div>
+                              <div style="font-size:0.86rem; color:var(--js-text); line-height:1.55;">
+                                {html.escape(m.trecho_original)}
+                              </div>
+                            </div>
+                            <div class="ds-box-sugestao">
+                              <div style="font-size:0.72rem; font-weight:700; color:var(--js-orange); text-transform:uppercase; margin-bottom:4px;">
+                                ✓ Sugestão otimizada para a vaga
+                              </div>
+                              <div style="font-size:0.86rem; color:var(--js-ink); font-weight:500; line-height:1.55;">
+                                {sugestao_grifada}
+                              </div>
+                            </div>
+                          </div>
+                          <div style="font-size:0.78rem; color:var(--js-muted); margin-top:8px;">
+                            <strong>Por que funciona:</strong> {html.escape(m.motivo)}
+                          </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+            with aba_resumo:
+                st.markdown(
+                    """
+                    <div style="margin-bottom:10px;">
+                      <span class="badge-jobstep">Resumo Profissional</span>
+                      <h3 style="font-size:1.05rem; font-weight:800; color:var(--js-ink); margin:8px 0 2px 0;">
+                        Resumo personalizado para o topo do currículo
+                      </h3>
+                      <p style="font-size:0.82rem; color:var(--js-muted); margin:0;">
+                        Síntese de 3 a 4 linhas direcionada para esta vaga, construída apenas com fatos do seu currículo.
+                      </p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                st.code(r.resumo_profissional_sugerido, language=None)
+                st.caption("Revise antes de aplicar: valide se todos os termos refletem com precisão a sua trajetória.")
+
+    # Linha Inferior: Diferenciais e Lacunas
     col_fortes, col_lacunas = st.columns(2, gap="medium")
     with col_fortes:
         with st.container(border=True):
             itens_fortes_html = "".join(
-                f'<li class="ds-body-text" style="margin-bottom:6px;">{html.escape(item)}</li>'
+                f'<li style="font-size:0.88rem; color:var(--js-text); line-height:1.55; margin-bottom:6px;">{html.escape(item)}</li>'
                 for item in r.pontos_fortes
             )
             st.markdown(
                 f"""
-                <div style="margin-bottom:8px;">
-                  <h3 style="font-size:0.95rem; font-weight:700; color:var(--ds-charcoal); margin:0;">Diferenciais que destacam seu perfil</h3>
-                  <p style="font-size:0.78rem; color:var(--ds-text-muted); margin:4px 0 8px 0;">Pontos do seu histórico já alinhados ao que a empresa procura</p>
+                <div>
+                  <span class="badge-jobstep">Pontos Fortes</span>
+                  <h3 style="font-size:0.98rem; font-weight:700; color:var(--js-ink); margin:8px 0 8px 0;">
+                    Diferenciais que destacam seu perfil
+                  </h3>
                   <ul style="padding-left:18px; margin:0;">{itens_fortes_html}</ul>
                 </div>
                 """,
@@ -707,87 +1040,22 @@ else:
         with st.container(border=True):
             if r.lacunas:
                 itens_lacunas_html = "".join(
-                    f'<li class="ds-body-text" style="margin-bottom:6px;">{html.escape(item)}</li>'
+                    f'<li style="font-size:0.88rem; color:var(--js-text); line-height:1.55; margin-bottom:6px;">{html.escape(item)}</li>'
                     for item in r.lacunas
                 )
                 corpo_lacunas = f'<ul style="padding-left:18px; margin:0;">{itens_lacunas_html}</ul>'
             else:
-                corpo_lacunas = '<p style="font-size:0.875rem; color:var(--ds-text-muted); margin:0;">Nenhuma lacuna relevante identificada para esta vaga.</p>'
+                corpo_lacunas = '<p style="font-size:0.875rem; color:var(--js-muted); margin:0;">Nenhuma lacuna relevante identificada para esta vaga.</p>'
 
             st.markdown(
                 f"""
-                <div style="margin-bottom:8px;">
-                  <h3 style="font-size:0.95rem; font-weight:700; color:var(--ds-charcoal); margin:0;">Requisitos da vaga ainda não comprovados</h3>
-                  <p style="font-size:0.78rem; color:var(--ds-text-muted); margin:4px 0 8px 0;">Competências ou experiências ausentes que podem reduzir sua nota na triagem</p>
+                <div>
+                  <span class="badge-jobstep">Lacunas Técnicas</span>
+                  <h3 style="font-size:0.98rem; font-weight:700; color:var(--js-ink); margin:8px 0 8px 0;">
+                    Requisitos da vaga ainda não comprovados
+                  </h3>
                   {corpo_lacunas}
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
-
-    st.markdown(
-        """
-        <div style="margin: 16px 0 8px 0;">
-          <h2 style="font-size:1.15rem; font-weight:800; color:var(--ds-charcoal); margin:0;">
-            Reescritas de Alto Impacto (Antes e Depois)
-          </h2>
-          <p style="font-size:0.82rem; color:var(--ds-text-muted); margin:4px 0 0 0;">
-            Substitua trechos vagos por conquistas claras sem inventar experiências. Preencha os colchetes com seus números reais.
-          </p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    for n, m in enumerate(r.melhorias, 1):
-        with st.container(border=True):
-            st.markdown(
-                f"""
-                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
-                  <h3 style="font-size:0.92rem; font-weight:700; color:var(--ds-charcoal); margin:0;">Reescrita recomendada #{n}</h3>
-                  <span class="ds-tag ds-tag-sky" style="margin:0;">Otimização para ATS</span>
-                </div>
-                <div class="ds-compare-grid">
-                  <div class="ds-box-original">
-                    <div style="font-size:0.75rem; font-weight:700; color:var(--ds-text-muted); text-transform:uppercase; margin-bottom:4px;">
-                      Versão atual no currículo
-                    </div>
-                    <div class="ds-body-text">
-                      {html.escape(m.trecho_original)}
-                    </div>
-                  </div>
-                  <div class="ds-box-sugestao">
-                    <div style="font-size:0.75rem; font-weight:700; color:var(--ds-primary); text-transform:uppercase; margin-bottom:4px;">
-                      Versão otimizada para a vaga
-                    </div>
-                    <div class="ds-body-text" style="color:var(--ds-charcoal); font-weight:500;">
-                      {html.escape(m.sugestao)}
-                    </div>
-                  </div>
-                </div>
-                <div style="font-size:0.82rem; color:var(--ds-text-muted); margin-top:12px;">
-                  <strong>Ganho na triagem:</strong> {html.escape(m.motivo)}
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
-
-    with st.container(border=True):
-        st.markdown(
-            """
-            <div style="margin-bottom:8px;">
-              <div style="display:flex; align-items:center; justify-content:space-between;">
-                <h3 style="font-size:0.95rem; font-weight:700; color:var(--ds-charcoal); margin:0;">Resumo Profissional Personalizado para o Topo do Currículo</h3>
-                <span class="ds-tag ds-tag-mint" style="margin:0;">Copie em 1 clique</span>
-              </div>
-              <p style="font-size:0.78rem; color:var(--ds-text-muted); margin:4px 0 0 0;">
-                Síntese de 3 a 4 linhas direcionada para esta vaga, construída apenas com fatos do seu currículo.
-              </p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.code(r.resumo_profissional_sugerido, language=None)
-        st.caption(
-            "Revise antes de aplicar: valide se todos os termos refletem com precisão a sua trajetória."
-        )
