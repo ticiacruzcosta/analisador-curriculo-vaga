@@ -18,6 +18,23 @@ Muita gente envia o mesmo currículo para todas as vagas e é barrada na triagem
 - **Resumo profissional** sugerido para a vaga
 - Download da análise em Markdown
 
+## 🎨 UI/UX Design System
+
+A interface foi projetada com um **Design System** consistente, priorizando escaneabilidade, hierarquia visual clara e feedback imediato de estado:
+
+| Categoria | Token | Valor | Aplicação na Interface |
+|---|---|---|---|
+| **Primary** | Electric Blue / Sky | `#2563EB` / `#60A5FA` | Botões principais (`Primary`), navegação ativa, círculos de pontuação e bordas de sugestão |
+| **Success** | Mint Green / Sage | `#10B981` / `#34D399` | Pílulas de palavras-chave encontradas e confirmação de upload de PDF |
+| **Accent** | Violet / Lavender | `#8B5CF6` / `#C4B5FD` | Pílulas de palavras-chave ausentes e métricas de atenção |
+| **Neutral** | Charcoal / Gray | `#111827` / `#E5E7EB` | Tipografia principal, bordas de `1px` dos cartões e divisores sobre fundo `#F3F4F6` |
+| **Typography & Grid** | `Inter` + Grid `8pt` | Raios `8px / 12px / 16px` | `8px` em botões, `12px` em campos/blocos comparativos e `16px` nos cartões com `Shadow SM` |
+
+### Decisões de Experiência do Usuário (UX)
+- **Onboarding com 1 clique (`Preencher exemplo`):** permite testar imediatamente a ferramenta sem precisar ter um PDF ou anúncio de vaga aberto.
+- **Prevenção de ambiguidade na entrada:** abas separadas para **Enviar arquivo PDF** e **Colar texto do currículo**, com contador de caracteres em tempo real.
+- **Leitura rápida por contraste semântico:** palavras-chave encontradas (`#10B981`) e ausentes (`#8B5CF6`) em pílulas visuais + comparativo **Antes × Depois** lado a lado para cada sugestão de reescrita.
+
 ## 🧠 Decisões de engenharia de prompt
 
 | Decisão | Por quê |
