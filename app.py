@@ -34,21 +34,21 @@ if resultado_sessao is not None and getattr(resultado_sessao, "schema_version", 
     st.session_state.pop("resultado", None)
     st.session_state.pop("ultimo_hash_analise", None)
 
-if "modo_entrada_cv" not in st.session_state:
-    st.session_state["modo_entrada_cv"] = "Upload de PDF"
+if "modo_entrada_cv" not in st.session_state or st.session_state["modo_entrada_cv"] not in ("Enviar PDF", "Colar texto"):
+    st.session_state["modo_entrada_cv"] = "Enviar PDF"
 
 EXEMPLO_CV = (
-    "Maria Silva - Desenvolvedora Python e UI/UX Júnior\n"
+    "Maria Silva - Desenvolvedora Python e Interfaces Júnior\n"
     "Resumo: 2 anos de experiência no desenvolvimento de aplicações web e APIs REST em Python, "
     "com foco em usabilidade, prototipação no Figma e modelagem de banco de dados SQL.\n\n"
     "Experiência Profissional:\n"
-    "- Desenvolvedora Backend Júnior na TechSolutions (2024 - Atual):\n"
-    "  Criei endpoints e consultas no banco de dados PostgreSQL para o sistema interno de RH. "
-    "Colaborei com o time de produto na definição de fluxos de tela e versionamento com Git.\n"
-    "- Estagiária de Desenvolvimento Web na WebStudio (2023 - 2024):\n"
-    "  Desenvolvi interfaces responsivas, protótipos no Figma e scripts de automação em Python.\n\n"
+    "- Desenvolvedora Python Júnior na Soluções Digitais (2024 - Atual):\n"
+    "  Criei rotas de API e consultas no banco de dados PostgreSQL para o sistema interno de RH. "
+    "Colaborei com a equipe de produto na definição de fluxos de tela e controle de versão com Git.\n"
+    "- Estagiária de Desenvolvimento Web no Estúdio Web (2023 - 2024):\n"
+    "  Desenvolvi interfaces responsivas, protótipos no Figma e rotinas de automação em Python.\n\n"
     "Formação e Competências:\n"
-    "Graduação em Sistemas de Informação. Habilidades: Python, SQL, PostgreSQL, APIs REST, Git, Figma, HTML/CSS."
+    "Graduação em Sistemas de Informação. Habilidades: Python, SQL, PostgreSQL, APIs REST, Git, Figma, HTML e CSS."
 )
 
 EXEMPLO_VAGA = (
@@ -56,26 +56,26 @@ EXEMPLO_VAGA = (
     "Responsabilidades:\n"
     "- Desenvolver e manter APIs REST escaláveis em Python;\n"
     "- Escrever consultas SQL otimizadas e garantir a qualidade do código com testes automatizados;\n"
-    "- Colaborar com designers de UI/UX na implementação de interfaces centradas no usuário.\n\n"
+    "- Colaborar com a equipe de design na implementação de interfaces centradas no usuário.\n\n"
     "Requisitos obrigatórios:\n"
     "- Experiência prática com Python e construção de APIs REST;\n"
     "- Domínio de SQL (PostgreSQL ou MySQL) e controle de versão com Git;\n"
     "- Experiência com testes automatizados utilizando pytest.\n\n"
     "Requisitos desejáveis:\n"
-    "- Conhecimento em Docker e pipelines de integração contínua (CI/CD);\n"
-    "- Noções de Design Systems e prototipação no Figma."
+    "- Conhecimento em Docker e rotinas de integração contínua;\n"
+    "- Noções de sistemas de design e prototipação no Figma."
 )
 
 RESULTADO_EXEMPLO = ResultadoAnalise(
     nota_compatibilidade=87,
     resumo=(
         "O currículo comprova experiência prática nos requisitos principais de Python, APIs REST, SQL (PostgreSQL) e Git, "
-        "além do diferencial desejável em Figma e UI/UX. A principal lacuna técnica está na ausência de menção a testes "
-        "automatizados com pytest e uso de containers com Docker."
+        "além do diferencial desejável em Figma e construção de interfaces. A principal lacuna técnica está na ausência de "
+        "menção a testes automatizados com pytest e uso de contêineres com Docker."
     ),
     pontos_fortes=[
         "Experiência direta com desenvolvimento de APIs REST em Python e consultas SQL em PostgreSQL.",
-        "Domínio comprovado de prototipação no Figma e colaboração com produto em fluxos de interface.",
+        "Domínio comprovado de prototipação no Figma e colaboração com a equipe de produto em fluxos de interface.",
         "Uso prático de controle de versão com Git em ambiente de equipe.",
     ],
     palavras_chave_encontradas=[
@@ -85,21 +85,21 @@ RESULTADO_EXEMPLO = ResultadoAnalise(
         "PostgreSQL",
         "Git",
         "Figma",
-        "UI/UX",
+        "Interfaces",
     ],
     palavras_chave_ausentes=[
         "pytest",
         "Testes automatizados",
         "Docker",
-        "CI/CD",
+        "Integração contínua",
     ],
     lacunas=[
         "Não menciona experiência com escrita de testes automatizados ou uso da biblioteca pytest (requisito obrigatório).",
-        "Não cita vivência com containers (Docker) ou automação de deploy (CI/CD).",
+        "Não cita vivência com contêineres (Docker) ou automação de publicação (integração contínua).",
     ],
     melhorias=[
         Melhoria(
-            trecho_original="Criei endpoints e consultas no banco de dados PostgreSQL para o sistema interno de RH.",
+            trecho_original="Criei rotas de API e consultas no banco de dados PostgreSQL para o sistema interno de RH.",
             sugestao=(
                 "Desenvolvi e mantive APIs REST em Python com consultas SQL otimizadas em PostgreSQL para o sistema de RH, "
                 "atendendo [inclua o número de usuários ou requisições] com redução de [inclua o % real] no tempo de resposta."
@@ -107,25 +107,25 @@ RESULTADO_EXEMPLO = ResultadoAnalise(
             motivo="Substitui uma descrição genérica de tarefa por termos exatos da vaga (APIs REST, SQL otimizado) e espaço para impacto mensurável.",
         ),
         Melhoria(
-            trecho_original="Colaborei com o time de produto na definição de fluxos de tela e versionamento com Git.",
+            trecho_original="Colaborei com a equipe de produto na definição de fluxos de tela e controle de versão com Git.",
             sugestao=(
-                "Atuei junto a designers de UI/UX e produto na prototipação de fluxos no Figma e implementação de interfaces "
+                "Atuei junto à equipe de design e produto na prototipação de fluxos no Figma e implementação de interfaces "
                 "centradas no usuário, mantendo o controle de versão com Git."
             ),
-            motivo="Conecta sua experiência de produto diretamente com as responsabilidades e diferenciais de Design System descritos na vaga.",
+            motivo="Conecta sua experiência de produto diretamente com as responsabilidades e diferenciais de sistemas de design descritos na vaga.",
         ),
         Melhoria(
-            trecho_original="Desenvolvi interfaces responsivas, protótipos no Figma e scripts de automação em Python.",
+            trecho_original="Desenvolvi interfaces responsivas, protótipos no Figma e rotinas de automação em Python.",
             sugestao=(
                 "Construí interfaces web responsivas a partir de protótipos no Figma e automatizei rotinas em Python, "
                 "garantindo a validação das entregas com [especifique se aplicou testes unitários ou pytest]."
             ),
-            motivo="Aproveita a experiência com scripts Python para evidenciar práticas de teste caso você tenha realizado validações automatizadas.",
+            motivo="Aproveita a experiência com automação em Python para evidenciar práticas de teste caso você tenha realizado validações automatizadas.",
         ),
     ],
     resumo_profissional_sugerido=(
         "Desenvolvedora Python com 2 anos de experiência na construção de APIs REST, modelagem e otimização de consultas SQL "
-        "(PostgreSQL) e controle de versão com Git. Forte atuação na ponte entre engenharia e UI/UX, com domínio de prototipação "
+        "(PostgreSQL) e controle de versão com Git. Forte atuação na ponte entre engenharia e design, com domínio de prototipação "
         "no Figma e desenvolvimento de interfaces centradas no usuário."
     ),
 )
@@ -225,6 +225,39 @@ st.markdown(
         background: transparent !important;
       }
 
+      /* Oculta o botão nativo "Deploy" em inglês da barra superior do Streamlit */
+      [data-testid="stAppDeployButton"] {
+        display: none !important;
+      }
+
+      /* Traduz os textos internos em inglês do componente nativo st.file_uploader para português */
+      [data-testid="stFileUploaderDropzone"] button {
+        font-size: 0 !important;
+      }
+      [data-testid="stFileUploaderDropzone"] button::after {
+        content: "Procurar PDF";
+        font-size: 0.85rem !important;
+        font-weight: 700 !important;
+        color: var(--elite-blue) !important;
+      }
+      [data-testid="stFileUploaderDropzoneInstructions"] > div > span,
+      [data-testid="stFileUploaderDropzoneInstructions"] > div > small {
+        display: none !important;
+      }
+      [data-testid="stFileUploaderDropzoneInstructions"] > div::before {
+        content: "Arraste e solte o arquivo PDF aqui";
+        display: block;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--js-ink);
+      }
+      [data-testid="stFileUploaderDropzoneInstructions"] > div::after {
+        content: "Limite de 5 MB por arquivo • Formato PDF";
+        display: block;
+        font-size: 0.76rem;
+        color: var(--js-muted);
+      }
+
       .stApp {
         background: radial-gradient(120% 520px at 85% 0%, #C7D1DD 0%, #E8EEF5 42%, #F4F7FA 80%, #F4F7FA 100%);
       }
@@ -247,7 +280,6 @@ st.markdown(
         box-shadow: 0 16px 36px -10px rgba(2, 81, 176, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04) !important;
       }
 
-      /* Botão Primário em ELITE BLUE (#0251B0) com animação elástica */
       div.stButton > button[kind="primary"] {
         background-color: var(--elite-blue) !important;
         color: #FFFFFF !important;
@@ -275,7 +307,6 @@ st.markdown(
         transition-duration: 0.07s !important;
       }
 
-      /* Botões Secundários com borda BLUE (#C7D1DD), texto ELITE BLUE (#0251B0) e hover VOLT LIME (#D1FF42) */
       div.stButton > button[kind="secondary"],
       div.stDownloadButton > button {
         background-color: #FFFFFF !important;
@@ -344,7 +375,6 @@ st.markdown(
         margin-bottom: 30px;
       }
 
-      /* Marca-texto em VOLT LIME (#D1FF42) com texto ELITE BLUE (#0251B0), fiel à imagem */
       .js-highlighter {
         background-color: var(--volt-lime);
         color: var(--elite-blue);
@@ -354,7 +384,6 @@ st.markdown(
         transform: rotate(-1.2deg);
       }
 
-      /* Pílula de categoria em BLUE (#C7D1DD) com texto ELITE BLUE (#0251B0), fiel ao card inferior da imagem */
       .js-category-pill {
         display: inline-block;
         padding: 5px 15px;
@@ -417,7 +446,6 @@ st.markdown(
         display: inline-block;
       }
 
-      /* Termos confirmados em VOLT LIME (#D1FF42) com texto ELITE BLUE (#0251B0) */
       .kw-match {
         background-color: var(--volt-lime);
         color: var(--elite-blue);
@@ -430,7 +458,6 @@ st.markdown(
         font-size: 0.84rem;
       }
 
-      /* Termos ausentes em BLUE (#C7D1DD) tracejado com texto ELITE BLUE (#0251B0) */
       .kw-missing {
         background-color: rgba(199, 209, 221, 0.38);
         color: var(--elite-blue);
@@ -495,19 +522,19 @@ st.markdown(
 chave_env_presente = bool(os.getenv("GEMINI_API_KEY"))
 tem_resultado = "resultado" in st.session_state
 
-# 1. Barra Flutuante em Pílula com a paleta Elite Blue + Volt Lime + Ice Blue
+# 1. Barra Flutuante em Pílula 100% em Português
 links_topo = (
     '<a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>'
     '<a href="#card-especialista" class="js-quick-link">2. Reescritas IA</a>'
     '<a href="#card-adaptacao" class="js-quick-link">3. Vaga x Currículo</a>'
     if tem_resultado
-    else '<span style="font-size:0.84rem; font-weight:700; color:#0251B0;">Triagem ATS em 2 passos</span>'
+    else '<span style="font-size:0.84rem; font-weight:700; color:#0251B0;">Triagem inteligente em 2 passos</span>'
 )
 
 st.markdown(
     f"""<div class="js-floating-header">
 <div style="display:flex; align-items:center; gap:10px;">
-  <span style="font-size:1.25rem; font-weight:800; color:#0251B0; letter-spacing:-0.03em;">Analisador ATS</span>
+  <span style="font-size:1.25rem; font-weight:800; color:#0251B0; letter-spacing:-0.03em;">Analisador de Currículo</span>
 </div>
 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
   {links_topo}
@@ -517,7 +544,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# 2. Hero Centralizado com destaque VOLT LIME (#D1FF42) e texto ELITE BLUE (#0251B0)
+# 2. Hero Centralizado
 st.markdown(
     """<div style="text-align:center; padding: 6px 12px 18px 12px;">
 <h1 style="font-size:clamp(2.2rem, 4.5vw, 3.35rem); font-weight:800; color:#0F172A; letter-spacing:-0.035em; line-height:1.15; margin:0;">
@@ -529,7 +556,7 @@ st.markdown(
 <div style="display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; font-size:0.86rem; color:#334155; margin-top:8px;">
   <span>🔒 Seus currículos continuam privados</span>
   <span style="color:#C7D1DD;">•</span>
-  <span><strong style="color:#0251B0;">Triagem ATS</strong> com rubrica transparente</span>
+  <span><strong style="color:#0251B0;">Triagem de recrutamento</strong> com critérios transparentes</span>
   <span style="color:#C7D1DD;">•</span>
   <span style="background:#D1FF42; color:#0251B0; font-weight:800; padding:2px 10px; border-radius:9999px;">★ Proteção LGPD ativa</span>
 </div>
@@ -563,7 +590,7 @@ else:
             on_click=carregar_exemplo,
         )
 
-# Faixa Visual Antes vs. Depois usando #C7D1DD, #0251B0 e #D1FF42
+# Faixa Visual Antes vs. Depois
 nota_exibida_hero = st.session_state["resultado"].nota_compatibilidade if tem_resultado else 87
 st.markdown(
     f"""<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin: 16px 0 32px 0;">
@@ -585,7 +612,7 @@ st.markdown(
   <div style="width:42px; height:42px; border-radius:9999px; background:#D1FF42; border:2.5px solid #0251B0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.88rem; color:#0251B0; flex-shrink:0;">{nota_exibida_hero}</div>
   <div>
     <div style="font-size:0.82rem; font-weight:800; color:#0F172A;">Otimizado para a vaga</div>
-    <div style="font-size:0.74rem; color:#0251B0; font-weight:700;">✓ Pronto para triagem ATS</div>
+    <div style="font-size:0.74rem; color:#0251B0; font-weight:700;">✓ Pronto para a triagem</div>
   </div>
 </div>
 </div>""",
@@ -616,7 +643,7 @@ with st.expander(label_expander_api, expanded=False):
         api_key = st.text_input(
             "Chave da API Google Gemini",
             type="password",
-            placeholder="Configurada via .env" if chave_env_presente else "Cole sua chave (aistudio.google.com/apikey)",
+            placeholder="Configurada via .env" if chave_env_presente else "Cole sua chave do Google AI Studio",
             help="Sua chave fica apenas na memória desta sessão e nunca é salva em disco.",
         )
     with col_cfg_2:
@@ -648,12 +675,12 @@ with col_cv:
 
         modo_cv = st.segmented_control(
             "Formato de entrada do currículo",
-            options=["Upload de PDF", "Colar texto"],
+            options=["Enviar PDF", "Colar texto"],
             key="modo_entrada_cv",
             label_visibility="collapsed",
         )
 
-        if modo_cv == "Upload de PDF":
+        if modo_cv == "Enviar PDF":
             arquivo = st.file_uploader(
                 "Selecione seu currículo em PDF (máx. 5 MB e 15 páginas)",
                 type=["pdf"],
@@ -682,7 +709,7 @@ with col_cv:
                 placeholder="Cole suas experiências profissionais, formação acadêmica e habilidades...",
             )
 
-        texto_cv_ativo = texto_pdf_extraido if (modo_cv == "Upload de PDF" and arquivo) else (st.session_state.get("cv_texto") or "")
+        texto_cv_ativo = texto_pdf_extraido if (modo_cv == "Enviar PDF" and arquivo) else (st.session_state.get("cv_texto") or "")
         qtd_cv = len(texto_cv_ativo.strip())
         cor_status_cv = "#0251B0" if qtd_cv >= 50 else "#64748B"
         icone_status_cv = "✓ Pronto" if qtd_cv >= 50 else "Mínimo: 50 caracteres"
@@ -811,7 +838,7 @@ if r:
         )
 
     # -------------------------------------------------------------------------
-    # CARTÃO 1: PONTUAÇÃO (ELITE BLUE #0251B0 + VOLT LIME #D1FF42 + BLUE #C7D1DD)
+    # CARTÃO 1: PONTUAÇÃO
     # -------------------------------------------------------------------------
     with st.container(border=True):
         st.markdown(
@@ -854,7 +881,7 @@ if r:
     </div>
     <div>
       <div style="display:flex; justify-content:space-between; color:#334155; font-weight:600; margin-bottom:6px;">
-        <span>Estrutura ATS</span>
+        <span>Estrutura e leitura automática</span>
         <span style="color:#0251B0; font-weight:800;">{estrutura}%</span>
       </div>
       <div style="width:100%; height:7px; background:#EDF2F7; border-radius:9999px; overflow:hidden;">
