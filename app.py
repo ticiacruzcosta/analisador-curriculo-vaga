@@ -9,6 +9,8 @@ from src.analyzer import (
     SCHEMA_VERSION,
     AnaliseError,
     ConfigError,
+    Melhoria,
+    ResultadoAnalise,
     analisar,
     criar_cliente,
     faixa_nota,
@@ -57,6 +59,70 @@ EXEMPLO_VAGA = (
     "Requisitos desejáveis:\n"
     "- Conhecimento em Docker e pipelines de integração contínua (CI/CD);\n"
     "- Noções de Design Systems e prototipação no Figma."
+)
+
+RESULTADO_EXEMPLO = ResultadoAnalise(
+    nota_compatibilidade=78,
+    resumo=(
+        "O currículo comprova experiência prática nos requisitos principais de Python, APIs REST, SQL (PostgreSQL) e Git, "
+        "além do diferencial desejável em Figma e UI/UX. A principal lacuna técnica está na ausência de menção a testes "
+        "automatizados com pytest e uso de containers com Docker."
+    ),
+    pontos_fortes=[
+        "Experiência direta com desenvolvimento de APIs REST em Python e consultas SQL em PostgreSQL.",
+        "Domínio comprovado de prototipação no Figma e colaboração com produto em fluxos de interface.",
+        "Uso prático de controle de versão com Git em ambiente de equipe.",
+    ],
+    palavras_chave_encontradas=[
+        "Python",
+        "APIs REST",
+        "SQL",
+        "PostgreSQL",
+        "Git",
+        "Figma",
+        "UI/UX",
+    ],
+    palavras_chave_ausentes=[
+        "pytest",
+        "Testes automatizados",
+        "Docker",
+        "CI/CD",
+    ],
+    lacunas=[
+        "Não menciona experiência com escrita de testes automatizados ou uso da biblioteca pytest (requisito obrigatório).",
+        "Não cita vivência com containers (Docker) ou automação de deploy (CI/CD).",
+    ],
+    melhorias=[
+        Melhoria(
+            trecho_original="Criei endpoints e consultas no banco de dados PostgreSQL para o sistema interno de RH.",
+            sugestao=(
+                "Desenvolvi e mantive APIs REST em Python com consultas SQL otimizadas em PostgreSQL para o sistema de RH, "
+                "atendendo [inclua o número de usuários ou requisições] com redução de [inclua o % real] no tempo de resposta."
+            ),
+            motivo="Substitui uma descrição genérica de tarefa por termos exatos da vaga (APIs REST, SQL otimizado) e espaço para impacto mensurável.",
+        ),
+        Melhoria(
+            trecho_original="Colaborei com o time de produto na definição de fluxos de tela e versionamento com Git.",
+            sugestao=(
+                "Atuei junto a designers de UI/UX e produto na prototipação de fluxos no Figma e implementação de interfaces "
+                "centradas no usuário, mantendo o controle de versão com Git."
+            ),
+            motivo="Conecta sua experiência de produto diretamente com as responsabilidades e diferenciais de Design System descritos na vaga.",
+        ),
+        Melhoria(
+            trecho_original="Desenvolvi interfaces responsivas, protótipos no Figma e scripts de automação em Python.",
+            sugestao=(
+                "Construí interfaces web responsivas a partir de protótipos no Figma e automatizei rotinas em Python, "
+                "garantindo a validação das entregas com [especifique se aplicou testes unitários ou pytest]."
+            ),
+            motivo="Aproveita a experiência com scripts Python para evidenciar práticas de teste caso você tenha realizado validações automatizadas.",
+        ),
+    ],
+    resumo_profissional_sugerido=(
+        "Desenvolvedora Python com 2 anos de experiência na construção de APIs REST, modelagem e otimização de consultas SQL "
+        "(PostgreSQL) e controle de versão com Git. Forte atuação na ponte entre engenharia e UI/UX, com domínio de prototipação "
+        "no Figma e desenvolvimento de interfaces centradas no usuário."
+    ),
 )
 
 st.markdown(
@@ -373,6 +439,9 @@ with col_exemplo:
     if st.button("Testar com exemplo", type="secondary", use_container_width=True):
         st.session_state["cv_texto"] = EXEMPLO_CV
         st.session_state["vaga_texto"] = EXEMPLO_VAGA
+        st.session_state["resultado"] = RESULTADO_EXEMPLO
+        st.session_state["ultimo_hash_analise"] = gerar_hash_analise(EXEMPLO_CV, EXEMPLO_VAGA, modelo)
+        st.session_state["dados_ocultados_lgpd"] = []
         st.rerun()
 
 st.write("")

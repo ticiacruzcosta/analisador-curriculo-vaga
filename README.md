@@ -2,6 +2,10 @@
 
 Aplicação web em Python e Streamlit que compara um currículo (PDF ou texto) com a descrição de uma vaga usando a API do Google Gemini. O objetivo é ajudar a identificar palavras-chave ausentes, requisitos não comprovados e pontos do currículo que podem ser reescritos para melhorar a triagem em sistemas ATS.
 
+![Tela principal do Analisador de Currículo x Vaga](assets/tela-principal.png)
+
+![Resultado da análise e mapa de palavras-chave](assets/tela-resultado.png)
+
 ## Funcionalidades
 
 - Leitura de currículo em PDF (texto selecionável, até 5 MB e 15 páginas) ou colagem direta.
