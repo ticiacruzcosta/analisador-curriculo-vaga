@@ -1,4 +1,5 @@
-"""Lógica de análise: monta o prompt, chama o Gemini e valida a resposta."""
+"""Lógica de análise: sanitiza entradas, mascara PII (LGPD), chama o Gemini e valida a resposta."""
+import hashlib
 import os
 import re
 
@@ -10,10 +11,20 @@ from src.prompts import PROMPT_USUARIO, SYSTEM_PROMPT
 
 DEFAULT_MODEL = "gemini-2.5-flash"
 MAX_CHARS = 15_000  # limite por texto, para controlar custo e tamanho do prompt
+SCHEMA_VERSION = 1
+_MODELO_REGEX = re.compile(r"^[a-zA-Z0-9._/-]{3,64}$")
+
+# Padrões de dados pessoais sensíveis (LGPD / PII)
+_REGEX_CPF_FORMATADO = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
+_REGEX_CPF_ROTULADO = re.compile(r"(?i)(\bcpf\s*[:\-]?\s*)\d{11}\b")
+_REGEX_EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+_REGEX_TELEFONE_BR = re.compile(
+    r"(?:(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)(?:9\s*)?\d{4}\s*[-.\s]\s*\d{4})\b"
+)
 
 
 class ConfigError(Exception):
-    """Configuração ausente (ex.: chave de API)."""
+    """Configuração ausente ou inválida (ex.: chave de API ou nome do modelo)."""
 
 
 class AnaliseError(Exception):
@@ -27,6 +38,7 @@ class Melhoria(BaseModel):
 
 
 class ResultadoAnalise(BaseModel):
+    schema_version: int = Field(default=SCHEMA_VERSION, description="Versão do schema do resultado")
     nota_compatibilidade: int = Field(description="Nota de 0 a 100")
     resumo: str = Field(description="Avaliação geral em 2 a 3 frases")
     pontos_fortes: list[str]
@@ -45,8 +57,8 @@ class ResultadoAnalise(BaseModel):
 
 
 def criar_cliente(api_key: str | None = None) -> genai.Client:
-    chave = api_key or os.getenv("GEMINI_API_KEY")
-    if not chave:
+    chave = (api_key or os.getenv("GEMINI_API_KEY") or "").strip()
+    if not chave or chave == "cole_sua_chave_aqui":
         raise ConfigError(
             "Chave da API não encontrada. Defina GEMINI_API_KEY no arquivo .env "
             "ou informe na barra lateral."
@@ -54,8 +66,65 @@ def criar_cliente(api_key: str | None = None) -> genai.Client:
     return genai.Client(api_key=chave)
 
 
+def mascarar_dados_sensiveis(texto: str) -> tuple[str, list[str]]:
+    """Mascara CPF, e-mail e telefone brasileiro antes do envio à API externa (LGPD)."""
+    tipos_ocultados: list[str] = []
+    resultado = texto or ""
+
+    if _REGEX_CPF_FORMATADO.search(resultado) or _REGEX_CPF_ROTULADO.search(resultado):
+        resultado = _REGEX_CPF_FORMATADO.sub("[CPF OCULTADO]", resultado)
+        resultado = _REGEX_CPF_ROTULADO.sub(r"\1[CPF OCULTADO]", resultado)
+        tipos_ocultados.append("CPF")
+
+    if _REGEX_EMAIL.search(resultado):
+        resultado = _REGEX_EMAIL.sub("[EMAIL OCULTADO]", resultado)
+        tipos_ocultados.append("e-mail")
+
+    if _REGEX_TELEFONE_BR.search(resultado):
+        resultado = _REGEX_TELEFONE_BR.sub("[TELEFONE OCULTADO]", resultado)
+        tipos_ocultados.append("telefone")
+
+    return resultado, tipos_ocultados
+
+
+def sanitizar_entrada_prompt(texto: str) -> str:
+    """Neutraliza tags XML delimitadoras (<curriculo>, <vaga>) e caracteres de controle."""
+    limpo = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", texto or "")
+    limpo = re.sub(r"</?\s*(curriculo|vaga)\s*>", r"[\1]", limpo, flags=re.IGNORECASE)
+    return limpo[:MAX_CHARS]
+
+
 def montar_prompt(curriculo: str, vaga: str) -> str:
-    return PROMPT_USUARIO.format(curriculo=curriculo[:MAX_CHARS], vaga=vaga[:MAX_CHARS])
+    cv_seguro = sanitizar_entrada_prompt(curriculo)
+    vaga_segura = sanitizar_entrada_prompt(vaga)
+    return PROMPT_USUARIO.format(curriculo=cv_seguro, vaga=vaga_segura)
+
+
+def gerar_hash_analise(curriculo: str, vaga: str, modelo: str) -> str:
+    """Gera hash SHA-256 determinístico para evitar chamadas duplicadas à API."""
+    payload = f"{SCHEMA_VERSION}||{modelo.strip()}||{curriculo.strip()[:MAX_CHARS]}||{vaga.strip()[:MAX_CHARS]}"
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def traduzir_erro_api(erro: Exception) -> str:
+    """Converte exceções técnicas/JSON da API em mensagens seguras para o usuário final."""
+    bruto = str(erro)
+    baixo = bruto.lower()
+
+    if "api_key_invalid" in baixo or "api key not valid" in baixo or "401" in baixo or "403" in baixo:
+        return "A chave da API Gemini informada é inválida ou não tem permissão. Verifique a chave na barra lateral ou no arquivo .env."
+    if "resource_exhausted" in baixo or "quota" in baixo or "429" in baixo:
+        return "Limite de requisições da API Gemini atingido (cota excedida). Aguarde alguns instantes e tente novamente."
+    if "not_found" in baixo or "404" in baixo or "is not found for api version" in baixo:
+        return "O modelo configurado não foi encontrado na API do Gemini. Confira o nome do modelo na barra lateral (ex.: gemini-2.5-flash)."
+    if "timed out" in baixo or "timeout" in baixo or "connection" in baixo:
+        return "Falha de conexão com a API do Gemini. Verifique sua internet e tente novamente."
+
+    # Se a mensagem contiver JSON bruto ou chaves técnicas, oculta os detalhes internos
+    if "{" in bruto or "traceback" in baixo or "http" in baixo:
+        return "Não foi possível concluir a chamada ao modelo de IA no momento. Tente novamente em instantes."
+
+    return f"Falha ao chamar o modelo: {bruto}"
 
 
 def parse_resposta(texto: str) -> ResultadoAnalise:
@@ -75,19 +144,23 @@ def analisar(curriculo: str, vaga: str, cliente, modelo: str | None = None) -> R
     if len(vaga.strip()) < 30:
         raise AnaliseError("A descrição da vaga está muito curta. Cole o texto completo da vaga.")
 
+    modelo_escolhido = (modelo or os.getenv("GEMINI_MODEL", DEFAULT_MODEL)).strip()
+    if not _MODELO_REGEX.match(modelo_escolhido):
+        raise ConfigError("Nome de modelo inválido. Use apenas letras, números, pontos e hífens (ex.: gemini-2.5-flash).")
+
     try:
         resposta = cliente.models.generate_content(
-            model=modelo or os.getenv("GEMINI_MODEL", DEFAULT_MODEL),
+            model=modelo_escolhido,
             contents=montar_prompt(curriculo, vaga),
             config=types.GenerateContentConfig(
                 system_instruction=SYSTEM_PROMPT,
                 response_mime_type="application/json",
                 response_schema=ResultadoAnalise,
-                temperature=0.2,  # baixa: queremos análises consistentes
+                temperature=0.2,
             ),
         )
-    except Exception as e:  # erros de rede, cota, chave inválida, modelo inexistente...
-        raise AnaliseError(f"Falha ao chamar o modelo: {e}") from e
+    except Exception as e:
+        raise AnaliseError(traduzir_erro_api(e)) from e
 
     return parse_resposta(resposta.text)
 
