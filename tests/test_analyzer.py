@@ -91,7 +91,7 @@ def test_entradas_curtas_sao_rejeitadas():
         analisar("curto", VAGA, cliente)
     with pytest.raises(AnaliseError):
         analisar(CV, "curta", cliente)
-    assert cliente.models.chamadas == []  # nem chegou a chamar a API
+    assert cliente.models.chamadas == []
 
 
 def test_erro_da_api_vira_analise_error():
@@ -112,9 +112,6 @@ def test_prompt_trunca_textos_enormes():
 def test_markdown_contem_nota_e_secoes():
     md = resultado_para_markdown(parse_resposta(json.dumps(RESPOSTA)))
     assert "72/100" in md and "Palavras-chave ausentes" in md and "Django" in md
-
-
-# --- Testes de Segurança ---
 
 
 def test_prompt_injection_neutraliza_tags_delimitadoras():

@@ -1,5 +1,3 @@
-"""Prompts usados na análise. Mantidos em um arquivo próprio para facilitar a iteração."""
-
 SYSTEM_PROMPT = """Você é um recrutador técnico sênior e coach de carreira, com experiência \
 em triagem de currículos e sistemas ATS. Sua tarefa é comparar um currículo com uma vaga e \
 dar um feedback honesto, específico e acionável.

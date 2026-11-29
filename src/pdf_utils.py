@@ -1,13 +1,12 @@
-"""Extração segura de texto de currículos em PDF com limites contra abuso/DoS."""
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
-MAX_PDF_BYTES = 5 * 1024 * 1024  # 5 MB: limite seguro para currículos
-MAX_PDF_PAGES = 15  # evita travamento por PDFs gigantes
+MAX_PDF_BYTES = 5 * 1024 * 1024
+MAX_PDF_PAGES = 15
 
 
 class PDFError(Exception):
-    """Erro validado e seguro para exibição ao usuário ao ler o PDF."""
+    pass
 
 
 def _obter_tamanho_arquivo(arquivo) -> int | None:
@@ -26,10 +25,9 @@ def _obter_tamanho_arquivo(arquivo) -> int | None:
 
 
 def extrair_texto_pdf(arquivo) -> str:
-    """Recebe um caminho ou arquivo aberto, valida limites de segurança e extrai o texto."""
     tamanho = _obter_tamanho_arquivo(arquivo)
     if tamanho is not None and tamanho > MAX_PDF_BYTES:
-        raise PDFError("O arquivo PDF excede o limite de segurança de 5 MB. Envie um arquivo menor.")
+        raise PDFError("O arquivo PDF excede o limite de 5 MB. Envie um arquivo menor.")
 
     try:
         leitor = PdfReader(arquivo)

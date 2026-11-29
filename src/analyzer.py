@@ -1,4 +1,3 @@
-"""Lógica de análise: sanitiza entradas, mascara PII (LGPD), chama o Gemini e valida a resposta."""
 import hashlib
 import os
 import re
@@ -10,11 +9,10 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 from src.prompts import PROMPT_USUARIO, SYSTEM_PROMPT
 
 DEFAULT_MODEL = "gemini-2.5-flash"
-MAX_CHARS = 15_000  # limite por texto, para controlar custo e tamanho do prompt
+MAX_CHARS = 15_000
 SCHEMA_VERSION = 1
 _MODELO_REGEX = re.compile(r"^[a-zA-Z0-9._/-]{3,64}$")
 
-# Padrões de dados pessoais sensíveis (LGPD / PII)
 _REGEX_CPF_FORMATADO = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
 _REGEX_CPF_ROTULADO = re.compile(r"(?i)(\bcpf\s*[:\-]?\s*)\d{11}\b")
 _REGEX_EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
@@ -24,11 +22,11 @@ _REGEX_TELEFONE_BR = re.compile(
 
 
 class ConfigError(Exception):
-    """Configuração ausente ou inválida (ex.: chave de API ou nome do modelo)."""
+    pass
 
 
 class AnaliseError(Exception):
-    """Falha ao analisar (entrada inválida, erro da API ou resposta fora do formato)."""
+    pass
 
 
 class Melhoria(BaseModel):
@@ -38,7 +36,7 @@ class Melhoria(BaseModel):
 
 
 class ResultadoAnalise(BaseModel):
-    schema_version: int = Field(default=SCHEMA_VERSION, description="Versão do schema do resultado")
+    schema_version: int = Field(default=SCHEMA_VERSION)
     nota_compatibilidade: int = Field(description="Nota de 0 a 100")
     resumo: str = Field(description="Avaliação geral em 2 a 3 frases")
     pontos_fortes: list[str]
@@ -67,7 +65,6 @@ def criar_cliente(api_key: str | None = None) -> genai.Client:
 
 
 def mascarar_dados_sensiveis(texto: str) -> tuple[str, list[str]]:
-    """Mascara CPF, e-mail e telefone brasileiro antes do envio à API externa (LGPD)."""
     tipos_ocultados: list[str] = []
     resultado = texto or ""
 
@@ -88,7 +85,6 @@ def mascarar_dados_sensiveis(texto: str) -> tuple[str, list[str]]:
 
 
 def sanitizar_entrada_prompt(texto: str) -> str:
-    """Neutraliza tags XML delimitadoras (<curriculo>, <vaga>) e caracteres de controle."""
     limpo = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", texto or "")
     limpo = re.sub(r"</?\s*(curriculo|vaga)\s*>", r"[\1]", limpo, flags=re.IGNORECASE)
     return limpo[:MAX_CHARS]
@@ -101,13 +97,11 @@ def montar_prompt(curriculo: str, vaga: str) -> str:
 
 
 def gerar_hash_analise(curriculo: str, vaga: str, modelo: str) -> str:
-    """Gera hash SHA-256 determinístico para evitar chamadas duplicadas à API."""
     payload = f"{SCHEMA_VERSION}||{modelo.strip()}||{curriculo.strip()[:MAX_CHARS]}||{vaga.strip()[:MAX_CHARS]}"
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def traduzir_erro_api(erro: Exception) -> str:
-    """Converte exceções técnicas/JSON da API em mensagens seguras para o usuário final."""
     bruto = str(erro)
     baixo = bruto.lower()
 
@@ -120,7 +114,6 @@ def traduzir_erro_api(erro: Exception) -> str:
     if "timed out" in baixo or "timeout" in baixo or "connection" in baixo:
         return "Falha de conexão com a API do Gemini. Verifique sua internet e tente novamente."
 
-    # Se a mensagem contiver JSON bruto ou chaves técnicas, oculta os detalhes internos
     if "{" in bruto or "traceback" in baixo or "http" in baixo:
         return "Não foi possível concluir a chamada ao modelo de IA no momento. Tente novamente em instantes."
 
@@ -128,7 +121,6 @@ def traduzir_erro_api(erro: Exception) -> str:
 
 
 def parse_resposta(texto: str) -> ResultadoAnalise:
-    """Converte o JSON devolvido pelo modelo em um objeto validado."""
     limpo = re.sub(r"^```(?:json)?\s*|\s*```$", "", (texto or "").strip())
     try:
         return ResultadoAnalise.model_validate_json(limpo)
