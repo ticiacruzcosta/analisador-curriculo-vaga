@@ -1,0 +1,8 @@
+# NUNCA suba sua chave de API para o GitHub
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Currículos são dados pessoais: não suba os seus
+*.pdf
