@@ -1,119 +1,144 @@
-# 📄 Analisador de Currículo × Vaga com IA Generativa
+# Analisador de Currículo × Vaga com IA Generativa
 
-Aplicação web que compara o **seu currículo** com a **descrição de uma vaga** e devolve uma nota de compatibilidade, palavras-chave ausentes, lacunas e sugestões concretas de melhoria. Usa o **Google Gemini** e uma interface em **Streamlit**.
+Aplicação web que compara um **currículo** com os **requisitos de uma vaga** sob a ótica de recrutadores técnicos e sistemas **ATS** (*Applicant Tracking Systems*). Devolve um índice de aderência (`0–100`), o mapa de palavras-chave presentes e ausentes, lacunas técnicas, reescritas comparativas (**Antes × Depois**) fiéis ao histórico do candidato e um resumo profissional pronto para uso.
 
-> 📸 **Adicione aqui um GIF ou prints da aplicação funcionando** (salve em `docs/` e referencie: `![Demo](docs/demo.gif)`).
+---
 
-## 🎯 Problema
+## O Problema
 
-Muita gente envia o mesmo currículo para todas as vagas e é barrada na triagem (por recrutadores ou sistemas ATS) sem saber o porquê. Este projeto mostra, para cada vaga, o que está alinhado, o que falta e como reescrever trechos do currículo.
+Candidatos frequentemente enviam o mesmo currículo genérico para vagas diferentes e são reprovados na triagem automática sem saber quais termos técnicos ou evidências faltaram. Este projeto analisa o alinhamento entre currículo e anúncio de vaga, apontando o que ajustar sem fabricar experiências.
 
-## ✨ Funcionalidades
+---
 
-- Upload do currículo em **PDF** ou colagem de texto
-- **Nota de compatibilidade (0–100)** com critérios explícitos e pesos definidos
-- Palavras-chave **encontradas** e **ausentes**
-- **Lacunas** reais do candidato em relação à vaga
-- Até 5 **melhorias** com trecho original, reescrita e motivo
-- **Resumo profissional** sugerido para a vaga
-- Download da análise em Markdown
+## Funcionalidades
 
-## 🎨 UI/UX Design System
+- **Entrada em PDF ou texto:** extração de texto de PDFs selecionáveis ou colagem direta, com botão **"Testar com exemplo"** para avaliação imediata em 1 clique.
+- **Índice de Aderência (0–100):** pontuação calculada sobre 4 critérios explícitos (50% requisitos obrigatórios, 20% desejáveis, 20% senioridade e 10% legibilidade ATS).
+- **Mapa de Palavras-Chave:** separação visual entre competências já confirmadas no currículo e termos exigidos pela vaga que ainda faltam no texto.
+- **Diferenciais e Lacunas:** diagnóstico objetivo dos pontos fortes do perfil e dos requisitos ainda não comprovados.
+- **Reescritas de Alto Impacto (Antes × Depois):** até 5 sugestões práticas comparando a versão atual do currículo com uma versão otimizada, usando marcadores como `[inclua o % real]` em vez de inventar métricas.
+- **Resumo Profissional Personalizado:** parágrafo de 3 a 4 linhas direcionado para o topo do currículo, pronto para copiar em 1 clique.
+- **Exportação em Markdown (`.md`):** download do relatório completo para consulta offline.
 
-A interface foi projetada com um **Design System** consistente, priorizando escaneabilidade, hierarquia visual clara e feedback imediato de estado:
+---
+
+## UI/UX Design System & Acessibilidade
+
+A interface foi construída sobre um **Design System** próprio (configurado em [`.streamlit/config.toml`](.streamlit/config.toml) e variáveis CSS em [`app.py`](app.py)), seguindo escala de espaçamento de `8pt` e boas práticas de **UX Writing**:
 
 | Categoria | Token | Valor | Aplicação na Interface |
 |---|---|---|---|
-| **Primary** | Electric Blue / Sky | `#2563EB` / `#60A5FA` | Botões principais (`Primary`), navegação ativa, círculos de pontuação e bordas de sugestão |
-| **Success** | Mint Green / Sage | `#10B981` / `#34D399` | Pílulas de palavras-chave encontradas e confirmação de upload de PDF |
-| **Accent** | Violet / Lavender | `#8B5CF6` / `#C4B5FD` | Pílulas de palavras-chave ausentes e métricas de atenção |
-| **Neutral** | Charcoal / Gray | `#111827` / `#E5E7EB` | Tipografia principal, bordas de `1px` dos cartões e divisores sobre fundo `#F3F4F6` |
-| **Typography & Grid** | `Inter` + Grid `8pt` | Raios `8px / 12px / 16px` | `8px` em botões, `12px` em campos/blocos comparativos e `16px` nos cartões com `Shadow SM` |
+| **Primary** | Electric Blue / Sky | `#2563EB` / `#60A5FA` | Botões principais (`Primary`), navegação ativa, círculo de pontuação e destaques de sugestão |
+| **Success** | Mint Green / Sage | `#10B981` / `#34D399` | Pílulas de competências confirmadas e validação de arquivo PDF |
+| **Accent** | Violet / Lavender | `#8B5CF6` / `#C4B5FD` | Pílulas de palavras-chave ausentes e indicadores de atenção |
+| **Neutral** | Charcoal / Gray | `#111827` / `#E5E7EB` | Tipografia principal, bordas de `1px` dos cartões e divisores sobre superfície `#F3F4F6` |
+| **Tipografia & Escala** | `Inter` + Grid `8pt` | Raios `8px / 12px / 16px` | Texto de leitura `>= 16px` (`1rem`), texto mínimo `>= 12px` (`0.75rem`) e alvos de toque `>= 44px` |
 
 ### Decisões de Experiência do Usuário (UX)
-- **Onboarding com 1 clique (`Preencher exemplo`):** permite testar imediatamente a ferramenta sem precisar ter um PDF ou anúncio de vaga aberto.
-- **Prevenção de ambiguidade na entrada:** abas separadas para **Enviar arquivo PDF** e **Colar texto do currículo**, com contador de caracteres em tempo real.
-- **Leitura rápida por contraste semântico:** palavras-chave encontradas (`#10B981`) e ausentes (`#8B5CF6`) em pílulas visuais + comparativo **Antes × Depois** lado a lado para cada sugestão de reescrita.
+- **Onboarding instantâneo (`Testar com exemplo`):** permite experimentar o fluxo completo sem precisar carregar um arquivo próprio.
+- **Estados de interface completos:** *Empty State* orientativo antes da primeira análise e *Skeleton Loader* animado durante o processamento da IA.
+- **Responsividade mobile:** o comparativo *Antes × Depois* empilha automaticamente em coluna única em telas menores (`@media (max-width: 768px)`), com botões de no mínimo `44px` de altura e feedback visual `:active`.
+- **UX Writing escaneável:** títulos com paralelismo verbal (*"1. Envie ou cole..."* / *"2. Cole os requisitos..."*) e foco no benefício para o candidato.
 
-## 🧠 Decisões de engenharia de prompt
+---
 
-| Decisão | Por quê |
+## Segurança, Privacidade e Conformidade (LGPD)
+
+O projeto implementa múltiplas camadas de proteção no código:
+
+| Camada | Implementação | Arquivo |
+|---|---|---|
+| **Proteção de Dados Pessoais (LGPD)** | `mascarar_dados_sensiveis()` detecta e substitui automaticamente **CPF**, **e-mail** e **telefone brasileiro** por `[CPF OCULTADO]`, `[EMAIL OCULTADO]` e `[TELEFONE OCULTADO]` antes do envio à API externa | [`src/analyzer.py`](src/analyzer.py) |
+| **Defesa contra *Prompt Injection*** | `sanitizar_entrada_prompt()` remove caracteres de controle e neutraliza tentativas de fechar ou abrir as tags delimitadoras `<curriculo>` e `<vaga>` dentro dos textos enviados | [`src/analyzer.py`](src/analyzer.py) |
+| **Blindagem de Upload de PDF** | Limite rígido de **5 MB** (`MAX_PDF_BYTES`), máximo de **15 páginas** (`MAX_PDF_PAGES`) e bloqueio de PDFs criptografados com senha | [`src/pdf_utils.py`](src/pdf_utils.py) |
+| **Prevenção de XSS e XSRF** | Escape HTML (`html.escape`) em 100% dos textos retornados pelo modelo antes da renderização e `enableXsrfProtection = true` no servidor | [`app.py`](app.py) / [`.streamlit/config.toml`](.streamlit/config.toml) |
+| **Deduplicação de Chamadas (SHA-256)** | `gerar_hash_analise()` calcula o hash de `(curriculo, vaga, modelo)` e reutiliza o resultado em sessão caso o usuário clique repetidamente sem alterar os dados | [`src/analyzer.py`](src/analyzer.py) / [`app.py`](app.py) |
+| **Sanitização de Erros da API** | `traduzir_erro_api()` converte erros HTTP/JSON brutos (`401/403`, `404`, `429`) em mensagens claras em português, sem expor *stack traces* ou estruturas internas | [`src/analyzer.py`](src/analyzer.py) |
+
+---
+
+## Engenharia de Prompt
+
+| Decisão | Objetivo |
 |---|---|
-| **Saída estruturada** (schema Pydantic + `response_mime_type=json`) | A interface recebe dados validados, sem depender de "adivinhar" texto livre |
-| **Rubrica de nota com pesos** (50% obrigatórios, 20% desejáveis, 20% senioridade, 10% clareza) | Deixa a nota explicável e mais consistente |
-| **Regra "nunca invente fatos"** + marcadores como `[inclua o número real]` | Evita que a IA fabrique experiências no currículo do usuário |
-| **Dados delimitados por tags** (`<curriculo>`, `<vaga>`) e instrução de tratá-los como dados | Mitiga *prompt injection* vindo de textos colados |
-| **Temperatura baixa (0.2)** | Análises mais estáveis entre execuções |
-| **Limite de tamanho** dos textos | Controla custo e tamanho do prompt |
+| **Saída estruturada (Schema Pydantic + `response_mime_type="application/json"`)** | Garante que a interface receba sempre um contrato de dados validado (`ResultadoAnalise`) |
+| **Rubrica ponderada (50% / 20% / 20% / 10%)** | Torna a nota de compatibilidade transparente e consistente |
+| **Regra estrita contra alucinação** | Proíbe a invenção de cargos, ferramentas ou métricas, exigindo marcadores entre colchetes quando faltarem números |
+| **Isolamento de dados por tags XML (`<curriculo>`, `<vaga>`)** | Separa instruções de sistema dos dados fornecidos pelo usuário |
+| **Temperatura baixa (`0.2`)** | Reduz variabilidade entre execuções para o mesmo par currículo/vaga |
 
-Os prompts ficam em [`src/prompts.py`](src/prompts.py), separados da lógica, para facilitar testes e iterações.
+---
 
-## 🏗️ Estrutura
+## Estrutura do Projeto
 
-```
-├── app.py               # interface Streamlit
+```text
+├── .streamlit/
+│   └── config.toml          # Tema do Design System e configurações de segurança (upload, XSRF)
 ├── src/
-│   ├── analyzer.py      # chamada ao Gemini, validação e formatação
-│   ├── prompts.py       # system prompt e template
-│   └── pdf_utils.py     # extração de texto do PDF
-├── tests/               # testes com cliente falso (sem gastar API)
-├── .env.example         # modelo de configuração
-└── requirements.txt
+│   ├── analyzer.py          # Sanitização, mascaramento LGPD, chamada ao Gemini e validação Pydantic
+│   ├── pdf_utils.py         # Extração segura de texto de PDF (limites de 5 MB e 15 páginas)
+│   └── prompts.py           # System prompt, rubrica ATS e template delimitado por tags
+├── tests/
+│   └── test_analyzer.py     # 18 testes unitários e de segurança (offline, com cliente falso)
+├── app.py                   # Interface web Streamlit com UI/UX Design System
+├── .env.example             # Modelo de variáveis de ambiente
+└── requirements.txt         # Dependências do projeto
 ```
 
-## 🚀 Como rodar
+---
 
-1. Gere uma chave gratuita em [Google AI Studio](https://aistudio.google.com/apikey).
-2. Instale e configure:
+## Como Executar Localmente
+
+1. Gere uma chave gratuita no [Google AI Studio](https://aistudio.google.com/apikey).
+2. Clone o repositório, crie o ambiente virtual e instale as dependências:
 
 ```bash
 git clone https://github.com/ticiacruzcosta/analisador-curriculo-vaga.git
 cd analisador-curriculo-vaga
 
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+# Linux/macOS:
+source .venv/bin/activate
+# Windows (PowerShell):
+.\.venv\Scripts\Activate.ps1
 
-cp .env.example .env             # Windows: copy .env.example .env
-# edite o .env e cole sua GEMINI_API_KEY
+pip install -r requirements.txt
 ```
 
-3. Inicie:
+3. Configure o arquivo `.env` (ou informe a chave diretamente na barra lateral da aplicação):
+
+```bash
+cp .env.example .env         # Windows: copy .env.example .env
+# Edite o arquivo .env e preencha GEMINI_API_KEY=sua_chave
+```
+
+4. Inicie o servidor local:
 
 ```bash
 streamlit run app.py
 ```
 
-> Se aparecer erro de modelo inexistente, confira os nomes atuais na [documentação do Gemini](https://ai.google.dev/gemini-api/docs/models) e ajuste `GEMINI_MODEL` no `.env`.
+A aplicação estará disponível em **`http://localhost:8501`**.
 
-## 🧪 Testes
+---
+
+## Testes Automatizados
+
+A suíte conta com **18 testes automatizados** cobrindo validação de JSON, limites de nota, truncamento de prompt, neutralização de *prompt injection*, mascaramento LGPD, ocultação de erros brutos da API, bloqueio de PDFs acima de 5 MB e hash de deduplicação:
 
 ```bash
-pytest
+pytest -v
 ```
 
-Os testes usam um **cliente falso**, então rodam rápido, offline e sem consumir cota da API.
+Os testes utilizam um cliente simulado (`ClienteFalso`), executando em menos de 1 segundo, offline e sem consumir cota da API.
 
-## 🔒 Privacidade e segurança
+---
 
-- A chave fica no `.env`, que está no `.gitignore`. **Nunca a suba para o GitHub.**
-- Na camada gratuita do Gemini, o Google pode usar os dados enviados para melhorar seus produtos. **Remova CPF, telefone e endereço** antes de analisar.
-- A IA pode errar: sempre revise as sugestões antes de usá-las.
+## Tecnologias Utilizadas
 
-## ⚠️ Limitações
-
-- PDFs escaneados (imagem) não têm texto extraível; nesse caso, cole o texto.
-- A nota é uma estimativa orientativa, não substitui a análise de um recrutador.
-- Qualidade depende da clareza da descrição da vaga.
-
-## 🔭 Próximos passos
-
-- [ ] Gerar carta de apresentação personalizada para a vaga
-- [ ] Comparar o currículo com várias vagas e ranquear
-- [ ] Suporte a `.docx`
-- [ ] Deploy no Streamlit Community Cloud
-- [ ] Avaliar a consistência da nota com um conjunto de exemplos
-
-## 🛠️ Tecnologias
-
-Python · Streamlit · Google Gemini (`google-genai`) · Pydantic · pypdf · pytest
+- **Python 3.11+**
+- **Streamlit** (Interface Web & Design System)
+- **Google Gemini SDK (`google-genai`)**
+- **Pydantic v2** (Validação de Schema e Saída Estruturada)
+- **pypdf** (Extração de Texto de PDF)
+- **pytest** (Testes Unitários e de Segurança)
