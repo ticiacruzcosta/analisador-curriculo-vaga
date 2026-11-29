@@ -34,6 +34,9 @@ if resultado_sessao is not None and getattr(resultado_sessao, "schema_version", 
     st.session_state.pop("resultado", None)
     st.session_state.pop("ultimo_hash_analise", None)
 
+if "modo_entrada_cv" not in st.session_state:
+    st.session_state["modo_entrada_cv"] = "Upload de PDF"
+
 EXEMPLO_CV = (
     "Maria Silva - Desenvolvedora Python e UI/UX Júnior\n"
     "Resumo: 2 anos de experiência no desenvolvimento de aplicações web e APIs REST em Python, "
@@ -176,6 +179,22 @@ def calcular_subnotas(r: ResultadoAnalise) -> tuple[int, int, int]:
     return abrangencia, estrutura, clareza
 
 
+def carregar_exemplo() -> None:
+    st.session_state["cv_texto"] = EXEMPLO_CV
+    st.session_state["vaga_texto"] = EXEMPLO_VAGA
+    st.session_state["modo_entrada_cv"] = "Colar texto"
+    st.session_state["resultado"] = RESULTADO_EXEMPLO
+    st.session_state["dados_ocultados_lgpd"] = []
+
+
+def limpar_analise() -> None:
+    st.session_state["cv_texto"] = ""
+    st.session_state["vaga_texto"] = ""
+    st.session_state.pop("resultado", None)
+    st.session_state.pop("ultimo_hash_analise", None)
+    st.session_state.pop("dados_ocultados_lgpd", None)
+
+
 st.markdown(
     """
     <style>
@@ -198,6 +217,7 @@ st.markdown(
       html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         color: var(--js-ink);
+        scroll-behavior: smooth;
       }
 
       header[data-testid="stHeader"] {
@@ -214,7 +234,6 @@ st.markdown(
         max-width: 1020px;
       }
 
-      /* Cartões brancos estilo JobStep */
       div[data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #FFFFFF !important;
         border: 1px solid #ECEAE5 !important;
@@ -227,7 +246,6 @@ st.markdown(
         box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04) !important;
       }
 
-      /* Botões com animação elástica (Spring) */
       div.stButton > button[kind="primary"] {
         background-color: var(--js-orange) !important;
         color: #FFFFFF !important;
@@ -285,62 +303,16 @@ st.markdown(
         transition-duration: 0.07s !important;
       }
 
-      /* Abas animadas em formato pílula */
-      div[data-baseweb="tab-list"] {
-        background-color: #F4F2EE !important;
-        padding: 5px !important;
-        border-radius: 9999px !important;
-        gap: 6px !important;
-        border-bottom: none !important;
+      /* Seletor de modo (Upload PDF / Colar texto) com animação estilo pílula */
+      div[data-testid="stSegmentedControl"] button,
+      div[data-baseweb="tab-list"] button {
+        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+                    background-color 0.2s ease,
+                    box-shadow 0.2s ease !important;
       }
-      div[data-baseweb="tab-highlight"] {
-        display: none !important;
-      }
-      button[data-baseweb="tab"] {
-        min-height: 40px !important;
-        border-radius: 9999px !important;
-        padding: 6px 16px !important;
-        font-weight: 600 !important;
-        font-size: 0.85rem !important;
-        color: #57534E !important;
-        background-color: transparent !important;
-        border: none !important;
-        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-                    background-color 0.22s ease,
-                    color 0.18s ease,
-                    box-shadow 0.22s ease !important;
-      }
-      button[data-baseweb="tab"]:hover {
-        color: var(--js-ink) !important;
-        transform: translateY(-1px) !important;
-      }
-      button[data-baseweb="tab"]:active {
-        transform: scale(0.92) !important;
-        transition-duration: 0.06s !important;
-      }
-      button[data-baseweb="tab"][aria-selected="true"] {
-        background-color: var(--js-orange) !important;
-        color: #FFFFFF !important;
-        box-shadow: 0 3px 10px rgba(236, 99, 35, 0.3) !important;
-      }
-      button[data-baseweb="tab"][aria-selected="true"] p {
-        color: #FFFFFF !important;
-        font-weight: 700 !important;
-      }
-
-      @keyframes tabFadeSlide {
-        0% {
-          opacity: 0;
-          transform: translateY(8px);
-        }
-        100% {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-      div[data-baseweb="tab-panel"] {
-        animation: tabFadeSlide 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        padding-top: 12px !important;
+      div[data-testid="stSegmentedControl"] button:active,
+      div[data-baseweb="tab-list"] button:active {
+        transform: scale(0.93) !important;
       }
 
       div[data-baseweb="input"] > div,
@@ -357,7 +329,6 @@ st.markdown(
         background-color: #FFFFFF !important;
       }
 
-      /* Barra flutuante superior idêntica ao JobStep */
       .js-floating-header {
         background: rgba(255, 255, 255, 0.92);
         backdrop-filter: blur(12px);
@@ -368,10 +339,9 @@ st.markdown(
         align-items: center;
         justify-content: space-between;
         box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.06);
-        margin-bottom: 34px;
+        margin-bottom: 30px;
       }
 
-      /* Efeito Marca-Texto inclinado do JobStep */
       .js-highlighter {
         background-color: var(--js-peach-highlight);
         padding: 2px 14px 4px 14px;
@@ -380,7 +350,6 @@ st.markdown(
         transform: rotate(-1.2deg);
       }
 
-      /* Pílula de categoria uppercase do JobStep (PONTUAÇÃO, ESPECIALISTA COM IA, ADAPTAÇÃO) */
       .js-category-pill {
         display: inline-block;
         padding: 5px 15px;
@@ -394,21 +363,19 @@ st.markdown(
         text-transform: uppercase;
       }
 
-      /* Cartão interno elevado idêntico ao card "Pontuação do currículo" do JobStep */
       .js-inner-elevated {
         background: #FFFFFF;
         border: 1px solid #EFECE6;
         border-radius: 20px;
-        padding: 24px;
+        padding: 22px;
         box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
       }
 
-      /* Balões de conversa do card "Seu especialista pessoal de currículo com IA" */
       .js-chat-row {
         display: flex;
         align-items: flex-start;
         gap: 12px;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
       }
       .js-chat-avatar {
         width: 30px;
@@ -466,6 +433,35 @@ st.markdown(
         font-size: 0.84rem;
       }
 
+      /* Barra de atalhos rápidos pelos resultados */
+      .js-quick-nav {
+        background: #FFFFFF;
+        border: 1px solid #EAE8E4;
+        border-radius: 9999px;
+        padding: 8px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.05);
+        margin: 12px 0 18px 0;
+      }
+      .js-quick-link {
+        text-decoration: none;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #334155;
+        padding: 6px 14px;
+        border-radius: 9999px;
+        background: #F8F7F4;
+        transition: background-color 0.15s ease, color 0.15s ease;
+      }
+      .js-quick-link:hover {
+        background: #FFF5ED;
+        color: #EA580C;
+      }
+
       @keyframes ringDraw {
         from { stroke-dasharray: 0, 100; }
       }
@@ -489,46 +485,38 @@ st.markdown(
 chave_env_presente = bool(os.getenv("GEMINI_API_KEY"))
 tem_resultado = "resultado" in st.session_state
 
-with st.sidebar:
-    st.markdown("**Configuração da IA (Gemini)**")
-    api_key = st.text_input(
-        "Chave da API Gemini",
-        type="password",
-        placeholder="Configurada via .env" if chave_env_presente else "Cole sua GEMINI_API_KEY",
-        help="Mantida apenas em memória durante a sessão.",
-    )
-    modelo = st.text_input("Modelo", value=os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
-    mascarar_lgpd = st.checkbox(
-        "Ocultar CPF, e-mail e telefone (LGPD)",
-        value=True,
-        help="Substitui CPF, e-mail e telefone por marcadores antes de enviar o texto à API.",
-    )
-    st.caption("Você também pode clicar em 'Testar com exemplo agora' na página principal sem precisar de chave.")
+# 1. Barra Flutuante em Pílula com Atalhos Diretos
+links_topo = (
+    '<a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>'
+    '<a href="#card-especialista" class="js-quick-link">2. Reescritas IA</a>'
+    '<a href="#card-adaptacao" class="js-quick-link">3. Vaga x Currículo</a>'
+    if tem_resultado
+    else '<span style="font-size:0.84rem; font-weight:600; color:#64748B;">Triagem ATS em 2 passos</span>'
+)
 
-# 1. Barra Flutuante em Pílula Idêntica ao Topo do JobStep
 st.markdown(
-    """<div class="js-floating-header">
+    f"""<div class="js-floating-header">
 <div style="display:flex; align-items:center; gap:10px;">
   <span style="font-size:1.25rem; font-weight:800; color:#0F172A; letter-spacing:-0.03em;">Analisador ATS</span>
 </div>
-<div style="display:flex; align-items:center; gap:14px;">
-  <span style="font-size:0.85rem; font-weight:600; color:#334155;">🌐 BR ▾</span>
-  <a href="#secao-analise" style="text-decoration:none; background:#EC6323; color:#FFFFFF; font-weight:700; font-size:0.88rem; padding:8px 20px; border-radius:9999px; box-shadow:0 4px 12px rgba(236,99,35,0.3);">Começar</a>
+<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+  {links_topo}
+  <a href="#secao-analise" style="text-decoration:none; background:#EC6323; color:#FFFFFF; font-weight:700; font-size:0.86rem; padding:8px 18px; border-radius:9999px; box-shadow:0 4px 12px rgba(236,99,35,0.3);">Começar</a>
 </div>
 </div>""",
     unsafe_allow_html=True,
 )
 
-# 2. Hero Centralizado Fiel ao JobStep ("Analise seu currículo com IA")
+# 2. Hero Centralizado Fiel ao JobStep
 st.markdown(
-    """<div style="text-align:center; padding: 10px 12px 22px 12px;">
+    """<div style="text-align:center; padding: 6px 12px 18px 12px;">
 <h1 style="font-size:clamp(2.2rem, 4.5vw, 3.35rem); font-weight:800; color:#0F172A; letter-spacing:-0.035em; line-height:1.15; margin:0;">
   Analise seu currículo <span class="js-highlighter">com IA</span>
 </h1>
-<p style="font-size:1.15rem; color:#475569; max-width:650px; margin:18px auto 14px auto; line-height:1.6; font-weight:400;">
+<p style="font-size:1.12rem; color:#475569; max-width:650px; margin:16px auto 12px auto; line-height:1.6; font-weight:400;">
   Avalie seu currículo, reescreva e adapte a cada vaga — em minutos, não em horas.
 </p>
-<div style="display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; font-size:0.88rem; color:#334155; margin-top:10px;">
+<div style="display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; font-size:0.86rem; color:#334155; margin-top:8px;">
   <span>🔒 Seus currículos continuam privados</span>
   <span style="color:#CBD5E1;">•</span>
   <span><strong>Triagem ATS</strong> com rubrica transparente</span>
@@ -539,21 +527,37 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Botão de exemplo centralizado logo abaixo do Hero (como o link secundário do JobStep)
-col_esq_hero, col_centro_hero, col_dir_hero = st.columns([1.3, 1.8, 1.3])
-with col_centro_hero:
-    if st.button("Testar com currículo de exemplo →", type="secondary", use_container_width=True):
-        st.session_state["cv_texto"] = EXEMPLO_CV
-        st.session_state["vaga_texto"] = EXEMPLO_VAGA
-        st.session_state["resultado"] = RESULTADO_EXEMPLO
-        st.session_state["ultimo_hash_analise"] = gerar_hash_analise(EXEMPLO_CV, EXEMPLO_VAGA, modelo)
-        st.session_state["dados_ocultados_lgpd"] = []
-        st.rerun()
+# Botões de ação rápida no Hero: Testar com Exemplo + Limpar (quando já houver dados)
+if tem_resultado or st.session_state.get("cv_texto") or st.session_state.get("vaga_texto"):
+    col_esq_hero, col_btn_ex, col_btn_limpar, col_dir_hero = st.columns([0.9, 1.5, 1.1, 0.9])
+    with col_btn_ex:
+        st.button(
+            "Testar com currículo de exemplo →",
+            type="secondary",
+            use_container_width=True,
+            on_click=carregar_exemplo,
+        )
+    with col_btn_limpar:
+        st.button(
+            "Limpar campos",
+            type="secondary",
+            use_container_width=True,
+            on_click=limpar_analise,
+        )
+else:
+    col_esq_hero, col_centro_hero, col_dir_hero = st.columns([1.3, 1.8, 1.3])
+    with col_centro_hero:
+        st.button(
+            "Testar com currículo de exemplo →",
+            type="secondary",
+            use_container_width=True,
+            on_click=carregar_exemplo,
+        )
 
-# Faixa Visual Antes vs. Depois (Inspirada nos mini-currículos com selo 38 -> 87 Pontuação do Hero do JobStep)
+# Faixa Visual Antes vs. Depois
 nota_exibida_hero = st.session_state["resultado"].nota_compatibilidade if tem_resultado else 87
 st.markdown(
-    f"""<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin: 18px 0 36px 0;">
+    f"""<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin: 16px 0 32px 0;">
 <div style="background:rgba(255,255,255,0.75); border:1px solid #EAE8E4; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px; opacity:0.85;">
   <div style="width:42px; height:42px; border-radius:9999px; border:3px solid #D6D3D1; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#64748B; flex-shrink:0;">38</div>
   <div>
@@ -579,115 +583,172 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# 3. Seção "Mais entrevistas em apenas 4 passos" (Igual à seção de passos do JobStep)
+# 3. Seção "Mais entrevistas em apenas 2 passos"
 st.markdown(
-    """<div id="secao-analise" style="margin: 12px 0 18px 0;">
+    """<div id="secao-analise" style="margin: 8px 0 14px 0;">
 <h2 style="font-size:clamp(1.55rem, 3vw, 2.1rem); font-weight:800; color:#0F172A; letter-spacing:-0.03em; margin:0;">
   <span class="js-highlighter">Mais entrevistas</span> em apenas 2 passos
 </h2>
-<p style="font-size:1.02rem; color:#64748B; margin:6px 0 0 0;">
+<p style="font-size:1rem; color:#64748B; margin:6px 0 0 0;">
   É simples como 1–2: envie seu currículo, cole a vaga e receba a revisão completa.
 </p>
 </div>""",
     unsafe_allow_html=True,
 )
 
+# Painel de configuração da Chave de API visível na própria página (evita que o usuário procure na sidebar oculta)
+label_expander_api = (
+    "⚙️ Configuração da IA e Privacidade LGPD (✓ Chave Gemini ativa)"
+    if chave_env_presente
+    else "🔑 Quer analisar seu próprio currículo? Configure sua chave gratuita do Gemini aqui (ou use o exemplo acima)"
+)
+with st.expander(label_expander_api, expanded=False):
+    col_cfg_1, col_cfg_2, col_cfg_3 = st.columns([2, 1.2, 1.5], vertical_alignment="bottom")
+    with col_cfg_1:
+        api_key = st.text_input(
+            "Chave da API Google Gemini",
+            type="password",
+            placeholder="Configurada via .env" if chave_env_presente else "Cole sua chave (aistudio.google.com/apikey)",
+            help="Sua chave fica apenas na memória desta sessão e nunca é salva em disco.",
+        )
+    with col_cfg_2:
+        modelo = st.text_input("Modelo Gemini", value=os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
+    with col_cfg_3:
+        mascarar_lgpd = st.checkbox(
+            "Ocultar CPF, e-mail e telefone (LGPD)",
+            value=True,
+            help="Substitui CPF, e-mail e telefone por marcadores antes de enviar o texto à API.",
+        )
+
 col_cv, col_vaga = st.columns(2, gap="medium")
+arquivo = None
+texto_pdf_extraido = ""
+erro_leitura_pdf = ""
 
 with col_cv:
     with st.container(border=True):
         st.markdown(
-            """<div style="margin-bottom:8px;">
+            """<div style="margin-bottom:6px;">
 <span class="js-category-pill">1. Envie seu currículo</span>
-<h3 style="font-size:1.15rem; font-weight:800; color:#0F172A; margin:10px 0 4px 0;">Seu currículo atual</h3>
-<p style="font-size:0.86rem; color:#64748B; margin:0;">
-  Faça upload do PDF ou cole o texto das suas experiências.
+<h3 style="font-size:1.15rem; font-weight:800; color:#0F172A; margin:10px 0 2px 0;">Seu currículo atual</h3>
+<p style="font-size:0.85rem; color:#64748B; margin:0;">
+  Escolha entre enviar o arquivo PDF ou colar o texto diretamente.
 </p>
 </div>""",
             unsafe_allow_html=True,
         )
-        aba_pdf, aba_texto = st.tabs(["Upload de PDF", "Colar texto"])
-        with aba_pdf:
+
+        # Seletor que alterna automaticamente para "Colar texto" ao clicar em "Testar com exemplo"
+        modo_cv = st.segmented_control(
+            "Formato de entrada do currículo",
+            options=["Upload de PDF", "Colar texto"],
+            key="modo_entrada_cv",
+            label_visibility="collapsed",
+        )
+
+        if modo_cv == "Upload de PDF":
             arquivo = st.file_uploader(
-                "Selecione seu currículo em PDF (máx. 5 MB)",
+                "Selecione seu currículo em PDF (máx. 5 MB e 15 páginas)",
                 type=["pdf"],
-                help="PDFs escaneados como imagem não têm texto extraível; nesse caso, use a aba 'Colar texto'.",
+                help="PDFs escaneados como imagem não têm texto extraível; nesse caso, mude para 'Colar texto'.",
             )
             if arquivo:
-                st.markdown(
-                    f"""<div style="margin-top:8px; padding:12px 14px; border-radius:14px; border:1.5px dashed #FDBA74; background:#FFFBF7; text-align:center;">
-<div style="height:5px; width:100%; background:#EC6323; border-radius:9999px; margin-bottom:8px;" class="bar-animated"></div>
-<span style="font-size:0.82rem; font-weight:700; color:#EA580C;">✓ Envio concluído: {html.escape(arquivo.name)}</span>
+                try:
+                    texto_pdf_extraido = extrair_texto_pdf(arquivo)
+                    st.markdown(
+                        f"""<div style="margin-top:6px; padding:10px 14px; border-radius:14px; border:1.5px dashed #FDBA74; background:#FFFBF7; text-align:center;">
+<div style="height:5px; width:100%; background:#EC6323; border-radius:9999px; margin-bottom:6px;" class="bar-animated"></div>
+<span style="font-size:0.82rem; font-weight:700; color:#EA580C;">✓ {html.escape(arquivo.name)} ({len(texto_pdf_extraido)} caracteres extraídos)</span>
 </div>""",
-                    unsafe_allow_html=True,
-                )
-        with aba_texto:
-            texto_colado = st.text_area(
+                        unsafe_allow_html=True,
+                    )
+                    with st.expander("Conferir texto extraído do PDF"):
+                        st.text(texto_pdf_extraido[:1500] + ("..." if len(texto_pdf_extraido) > 1500 else ""))
+                except PDFError as err:
+                    erro_leitura_pdf = str(err)
+                    st.error(erro_leitura_pdf)
+        else:
+            st.text_area(
                 "Texto do currículo",
-                height=190,
+                height=210,
                 key="cv_texto",
                 placeholder="Cole suas experiências profissionais, formação acadêmica e habilidades...",
             )
 
-        qtd_cv = len((st.session_state.get("cv_texto") or "").strip())
-        resumo_entrada = "PDF carregado" if arquivo else f"{qtd_cv} / 15.000 caracteres"
-        st.caption(f"{resumo_entrada} · CPF, e-mail e telefone ocultados automaticamente.")
+        texto_cv_ativo = texto_pdf_extraido if (modo_cv == "Upload de PDF" and arquivo) else (st.session_state.get("cv_texto") or "")
+        qtd_cv = len(texto_cv_ativo.strip())
+        cor_status_cv = "#059669" if qtd_cv >= 50 else "#64748B"
+        icone_status_cv = "✓ Pronto" if qtd_cv >= 50 else "Mínimo: 50 caracteres"
+        st.markdown(
+            f'<div style="font-size:0.78rem; color:{cor_status_cv}; font-weight:600; margin-top:4px;">'
+            f'{icone_status_cv} ({qtd_cv} / 15.000 caract.) · Proteção LGPD {"ativa" if mascarar_lgpd else "desativada"}'
+            f"</div>",
+            unsafe_allow_html=True,
+        )
 
 with col_vaga:
     with st.container(border=True):
         qtd_vaga = len((st.session_state.get("vaga_texto") or "").strip())
+        cor_status_vaga = "#059669" if qtd_vaga >= 30 else "#64748B"
+        icone_status_vaga = "✓ Pronta" if qtd_vaga >= 30 else "Mínimo: 30 caracteres"
+
         st.markdown(
-            f"""<div style="margin-bottom:8px;">
-<div style="display:flex; align-items:center; justify-content:space-between;">
-  <span class="js-category-pill">2. Adaptação à vaga</span>
-  <span style="font-size:0.78rem; color:#64748B; font-weight:600;">{qtd_vaga} / 15.000 caract.</span>
-</div>
-<h3 style="font-size:1.15rem; font-weight:800; color:#0F172A; margin:10px 0 4px 0;">Anúncio da vaga</h3>
-<p style="font-size:0.86rem; color:#64748B; margin:0;">
-  Cole os requisitos obrigatórios, desejáveis e responsabilidades.
+            """<div style="margin-bottom:6px;">
+<span class="js-category-pill">2. Adaptação à vaga</span>
+<h3 style="font-size:1.15rem; font-weight:800; color:#0F172A; margin:10px 0 2px 0;">Anúncio da vaga</h3>
+<p style="font-size:0.85rem; color:#64748B; margin:0;">
+  Cole os requisitos obrigatórios, desejáveis e responsabilidades da vaga.
 </p>
 </div>""",
             unsafe_allow_html=True,
         )
         vaga = st.text_area(
             "Descrição completa da vaga",
-            height=220,
+            height=242,
             key="vaga_texto",
             placeholder="Cole aqui o texto completo da vaga para comparar com seu currículo...",
         )
-        st.caption("A IA rastreia automaticamente cada competência exigida no anúncio.")
+        st.markdown(
+            f'<div style="font-size:0.78rem; color:{cor_status_vaga}; font-weight:600; margin-top:4px;">'
+            f"{icone_status_vaga} ({qtd_vaga} / 15.000 caract.) · A IA rastreia cada requisito do anúncio"
+            f"</div>",
+            unsafe_allow_html=True,
+        )
 
 st.write("")
 placeholder_feedback = st.empty()
 
 if st.button("Enviar currículo e analisar com IA →", type="primary", use_container_width=True):
-    try:
-        curriculo_bruto = extrair_texto_pdf(arquivo) if arquivo else texto_colado
-        if mascarar_lgpd:
-            curriculo_processado, dados_ocultados = mascarar_dados_sensiveis(curriculo_bruto)
-            st.session_state["dados_ocultados_lgpd"] = dados_ocultados
-        else:
-            curriculo_processado = curriculo_bruto
-            st.session_state["dados_ocultados_lgpd"] = []
+    if erro_leitura_pdf:
+        st.error(erro_leitura_pdf)
+    else:
+        try:
+            curriculo_bruto = texto_cv_ativo
+            if mascarar_lgpd:
+                curriculo_processado, dados_ocultados = mascarar_dados_sensiveis(curriculo_bruto)
+                st.session_state["dados_ocultados_lgpd"] = dados_ocultados
+            else:
+                curriculo_processado = curriculo_bruto
+                st.session_state["dados_ocultados_lgpd"] = []
 
-        hash_atual = gerar_hash_analise(curriculo_processado, vaga, modelo)
+            hash_atual = gerar_hash_analise(curriculo_processado, vaga, modelo)
 
-        if (
-            st.session_state.get("ultimo_hash_analise") == hash_atual
-            and st.session_state.get("resultado") is not None
-        ):
-            st.info("Exibindo análise já processada para este mesmo currículo e vaga.")
-        elif (
-            not (api_key or chave_env_presente)
-            and curriculo_bruto.strip() == EXEMPLO_CV.strip()
-            and vaga.strip() == EXEMPLO_VAGA.strip()
-        ):
-            st.session_state["resultado"] = RESULTADO_EXEMPLO
-            st.session_state["ultimo_hash_analise"] = hash_atual
-        else:
-            cliente = criar_cliente(api_key or None)
-            placeholder_feedback.markdown(
-                """<div class="js-inner-elevated" style="margin-top:16px;">
+            if (
+                st.session_state.get("ultimo_hash_analise") == hash_atual
+                and st.session_state.get("resultado") is not None
+            ):
+                st.info("Exibindo análise já processada para este mesmo currículo e vaga.")
+            elif (
+                not (api_key or chave_env_presente)
+                and curriculo_bruto.strip() == EXEMPLO_CV.strip()
+                and vaga.strip() == EXEMPLO_VAGA.strip()
+            ):
+                st.session_state["resultado"] = RESULTADO_EXEMPLO
+                st.session_state["ultimo_hash_analise"] = hash_atual
+            else:
+                cliente = criar_cliente(api_key or None)
+                placeholder_feedback.markdown(
+                    """<div class="js-inner-elevated" style="margin-top:16px;">
 <div style="font-size:0.9rem; font-weight:700; color:#EC6323; margin-bottom:12px;">
   Analisando seu currículo e comparando com a vaga...
 </div>
@@ -695,22 +756,21 @@ if st.button("Enviar currículo e analisar com IA →", type="primary", use_cont
 <div style="height:14px; width:88%; background:#EAE8E4; border-radius:8px; margin-bottom:8px;"></div>
 <div style="height:14px; width:70%; background:#EAE8E4; border-radius:8px;"></div>
 </div>""",
-                unsafe_allow_html=True,
-            )
-            st.session_state["resultado"] = analisar(curriculo_processado, vaga, cliente, modelo)
-            st.session_state["ultimo_hash_analise"] = hash_atual
+                    unsafe_allow_html=True,
+                )
+                st.session_state["resultado"] = analisar(curriculo_processado, vaga, cliente, modelo)
+                st.session_state["ultimo_hash_analise"] = hash_atual
+                placeholder_feedback.empty()
+        except (PDFError, ConfigError, AnaliseError) as e:
             placeholder_feedback.empty()
-    except (PDFError, ConfigError, AnaliseError) as e:
-        placeholder_feedback.empty()
-        st.session_state.pop("resultado", None)
-        st.session_state.pop("ultimo_hash_analise", None)
-        st.error(str(e))
+            st.session_state.pop("resultado", None)
+            st.session_state.pop("ultimo_hash_analise", None)
+            st.error(str(e))
 
 r = st.session_state.get("resultado")
 dados_lgpd = st.session_state.get("dados_ocultados_lgpd") or []
 
 if r:
-    st.write("")
     if dados_lgpd:
         tipos_str = ", ".join(dados_lgpd)
         st.info(
@@ -720,12 +780,36 @@ if r:
     abrangencia, estrutura, clareza = calcular_subnotas(r)
     faixa = faixa_nota(r.nota_compatibilidade)
 
+    # Barra de navegação rápida do resultado + Download direto no topo
+    col_nav_res, col_dl_top = st.columns([3.2, 1.2], vertical_alignment="center")
+    with col_nav_res:
+        st.markdown(
+            f"""<div class="js-quick-nav" style="margin:6px 0;">
+<span style="font-size:0.84rem; font-weight:800; color:#0F172A; padding-left:6px;">Diagnóstico concluído ({r.nota_compatibilidade}/100):</span>
+<div style="display:flex; gap:6px; flex-wrap:wrap;">
+  <a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>
+  <a href="#card-especialista" class="js-quick-link">2. Reescritas ({len(r.melhorias)})</a>
+  <a href="#card-adaptacao" class="js-quick-link">3. Vaga x Currículo</a>
+</div>
+</div>""",
+            unsafe_allow_html=True,
+        )
+    with col_dl_top:
+        st.download_button(
+            "↓ Baixar relatório (.md)",
+            resultado_para_markdown(r),
+            file_name="analise-curriculo.md",
+            mime="text/markdown",
+            use_container_width=True,
+            key="dl_top",
+        )
+
     # -------------------------------------------------------------------------
     # CARTÃO 1 DO JOBSTEP: PONTUAÇÃO ("Pontuação do currículo")
     # -------------------------------------------------------------------------
     with st.container(border=True):
         st.markdown(
-            f"""<div style="padding: 8px 10px;">
+            f"""<div id="card-pontuacao" style="padding: 8px 10px;">
 <span class="js-category-pill">Pontuação</span>
 <h2 style="font-size:1.65rem; font-weight:800; color:#0F172A; margin:12px 0 18px 0; letter-spacing:-0.025em;">
   Pontuação do currículo
@@ -789,63 +873,54 @@ if r:
     st.write("")
 
     # -------------------------------------------------------------------------
-    # CARTÃO 2 DO JOBSTEP: ESPECIALISTA COM IA ("Seu especialista pessoal de currículo com IA")
+    # CARTÃO 2 DO JOBSTEP: ESPECIALISTA COM IA (Com botão de copiar em cada sugestão!)
     # -------------------------------------------------------------------------
     with st.container(border=True):
-        bolhas_html = ""
+        st.markdown(
+            """<div id="card-especialista" style="padding: 8px 10px 0 10px;">
+<span class="js-category-pill">Especialista com IA</span>
+<h2 style="font-size:1.65rem; font-weight:800; color:#0F172A; margin:12px 0 6px 0; letter-spacing:-0.025em;">
+  Seu especialista pessoal de currículo com IA
+</h2>
+<p style="font-size:0.95rem; color:#64748B; margin:0 0 14px 0;">
+  Clique no ícone de copiar no canto direito de cada sugestão para colar diretamente no seu currículo.
+</p>
+</div>""",
+            unsafe_allow_html=True,
+        )
+
         for n, m in enumerate(r.melhorias, 1):
             sugestao_grifada = destacar_termos_no_texto(
                 m.sugestao,
                 r.palavras_chave_encontradas + r.palavras_chave_ausentes,
             )
-            bolhas_html += f"""<div style="margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid #F1F0EC;">
+            st.markdown(
+                f"""<div class="js-inner-elevated" style="margin-bottom:10px; padding:18px 20px;">
 <div class="js-chat-row">
   <div class="js-chat-avatar">IA</div>
   <div class="js-chat-bubble">
     <strong>Tópico #{n} pode ser mais específico:</strong> "{html.escape(m.trecho_original)}"
   </div>
 </div>
-<div class="js-chat-row" style="margin-bottom:6px;">
+<div class="js-chat-row" style="margin-bottom:4px;">
   <div class="js-chat-avatar" style="background-color:#EC6323;">✓</div>
   <div class="js-chat-bubble-highlight">
-    <strong>Sugestão para a vaga:</strong> {sugestao_grifada}
+    <strong>Sugestão otimizada para a vaga:</strong> {sugestao_grifada}
     <div style="font-size:0.78rem; color:#64748B; margin-top:6px;">
-      Motivo: {html.escape(m.motivo)}
+      Por que funciona: {html.escape(m.motivo)}
     </div>
   </div>
 </div>
-</div>"""
-
-        st.markdown(
-            f"""<div style="padding: 8px 10px;">
-<span class="js-category-pill">Especialista com IA</span>
-<h2 style="font-size:1.65rem; font-weight:800; color:#0F172A; margin:12px 0 18px 0; letter-spacing:-0.025em;">
-  Seu especialista pessoal de currículo com IA
-</h2>
-<div class="js-inner-elevated">
-  <div class="js-chat-row">
-    <div class="js-chat-avatar">IA</div>
-    <div class="js-chat-bubble">Analisando seu currículo seção por seção...</div>
-  </div>
-  {bolhas_html}
-  <div class="js-chat-row" style="margin-bottom:0;">
-    <div class="js-chat-avatar" style="background-color:#10B981;">✓</div>
-    <div class="js-chat-bubble" style="font-weight:700; color:#0F172A;">
-      ✓ Revisão concluída! Substitua os campos entre colchetes pelos seus números reais.
-    </div>
-  </div>
-</div>
-<p style="font-size:1.02rem; color:#475569; line-height:1.65; margin:20px 0 4px 0;">
-  É como ter um orientador de carreira sempre disponível. Nossa IA analisa seu currículo seção por seção e sugere melhorias sem inventar experiências.
-</p>
 </div>""",
-            unsafe_allow_html=True,
-        )
+                unsafe_allow_html=True,
+            )
+            with st.expander(f"📋 Copiar texto limpo da Sugestão #{n}"):
+                st.code(m.sugestao, language=None)
 
     st.write("")
 
     # -------------------------------------------------------------------------
-    # CARTÃO 3 DO JOBSTEP: ADAPTAÇÃO ("Adapte seu currículo à vaga" — ANÚNCIO DA VAGA vs SEU CURRÍCULO)
+    # CARTÃO 3 DO JOBSTEP: ADAPTAÇÃO ("Adapte seu currículo à vaga")
     # -------------------------------------------------------------------------
     with st.container(border=True):
         texto_vaga_atual = st.session_state.get("vaga_texto") or EXEMPLO_VAGA
@@ -876,7 +951,7 @@ if r:
         )
 
         st.markdown(
-            f"""<div style="padding: 8px 10px;">
+            f"""<div id="card-adaptacao" style="padding: 8px 10px;">
 <span class="js-category-pill">Adaptação</span>
 <h2 style="font-size:1.65rem; font-weight:800; color:#0F172A; margin:12px 0 18px 0; letter-spacing:-0.025em;">
   Adapte seu currículo à vaga
@@ -934,15 +1009,16 @@ if r:
             unsafe_allow_html=True,
         )
         st.write("")
-        col_dl_1, col_dl_2 = st.columns([2, 1])
+        st.markdown("**Resumo profissional pronto para copiar (1 clique no canto direito da caixa):**")
+        col_dl_1, col_dl_2 = st.columns([2.2, 1], vertical_alignment="center")
         with col_dl_1:
             st.code(r.resumo_profissional_sugerido, language=None)
         with col_dl_2:
-            st.write("")
             st.download_button(
                 "↓ Baixar currículo e análise (.md)",
                 resultado_para_markdown(r),
                 file_name="analise-curriculo.md",
                 mime="text/markdown",
                 use_container_width=True,
+                key="dl_bottom",
             )
