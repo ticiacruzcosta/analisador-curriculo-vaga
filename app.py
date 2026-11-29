@@ -201,16 +201,17 @@ st.markdown(
       @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
       :root {
-        --js-orange: #EC6323;
-        --js-orange-hover: #D95316;
-        --js-orange-active: #C2410C;
-        --js-peach-bg: #FFF5ED;
-        --js-peach-border: #FDBA74;
-        --js-peach-highlight: #FFE0B5;
+        --elite-blue: #0251B0;
+        --elite-blue-hover: #01418E;
+        --elite-blue-active: #01326D;
+        --volt-lime: #D1FF42;
+        --volt-lime-border: #B8E828;
+        --ice-blue: #C7D1DD;
+        --ice-blue-soft: #EDF2F7;
+        --ice-blue-canvas: #F4F7FA;
         --js-ink: #0F172A;
-        --js-text: #475569;
+        --js-text: #334155;
         --js-muted: #64748B;
-        --js-border: #EAE8E4;
         --js-card: #FFFFFF;
       }
 
@@ -225,7 +226,7 @@ st.markdown(
       }
 
       .stApp {
-        background: radial-gradient(120% 500px at 85% 0%, #FFE4CC 0%, #FFF5EC 42%, #FAF9F6 80%, #FAF9F6 100%);
+        background: radial-gradient(120% 520px at 85% 0%, #C7D1DD 0%, #E8EEF5 42%, #F4F7FA 80%, #F4F7FA 100%);
       }
 
       .block-container {
@@ -236,53 +237,55 @@ st.markdown(
 
       div[data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #FFFFFF !important;
-        border: 1px solid #ECEAE5 !important;
+        border: 1.5px solid var(--ice-blue) !important;
         border-radius: 24px !important;
         padding: 10px !important;
-        box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03) !important;
+        box-shadow: 0 10px 30px -10px rgba(2, 81, 176, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.03) !important;
         transition: transform 0.22s ease, box-shadow 0.22s ease !important;
       }
       div[data-testid="stVerticalBlockBorderWrapper"]:hover {
-        box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(15, 23, 42, 0.04) !important;
+        box-shadow: 0 16px 36px -10px rgba(2, 81, 176, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04) !important;
       }
 
+      /* Botão Primário em ELITE BLUE (#0251B0) com animação elástica */
       div.stButton > button[kind="primary"] {
-        background-color: var(--js-orange) !important;
+        background-color: var(--elite-blue) !important;
         color: #FFFFFF !important;
-        border: 1px solid var(--js-orange) !important;
+        border: 1px solid var(--elite-blue) !important;
         border-radius: 14px !important;
         font-weight: 700 !important;
         font-size: 1rem !important;
         min-height: 52px !important;
         padding: 0.7rem 1.75rem !important;
-        box-shadow: 0 6px 18px -4px rgba(236, 99, 35, 0.42) !important;
+        box-shadow: 0 6px 18px -4px rgba(2, 81, 176, 0.42) !important;
         transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
                     box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
                     background-color 0.18s ease !important;
       }
       div.stButton > button[kind="primary"]:hover {
-        background-color: var(--js-orange-hover) !important;
-        border-color: var(--js-orange-hover) !important;
+        background-color: var(--elite-blue-hover) !important;
+        border-color: var(--elite-blue-hover) !important;
         transform: translateY(-2px) !important;
-        box-shadow: 0 12px 26px -4px rgba(236, 99, 35, 0.5) !important;
+        box-shadow: 0 12px 26px -4px rgba(2, 81, 176, 0.52) !important;
       }
       div.stButton > button[kind="primary"]:active {
         transform: translateY(1px) scale(0.95) !important;
-        background-color: var(--js-orange-active) !important;
-        box-shadow: 0 0 0 4px rgba(236, 99, 35, 0.25) !important;
+        background-color: var(--elite-blue-active) !important;
+        box-shadow: 0 0 0 4px rgba(2, 81, 176, 0.25) !important;
         transition-duration: 0.07s !important;
       }
 
+      /* Botões Secundários com borda BLUE (#C7D1DD), texto ELITE BLUE (#0251B0) e hover VOLT LIME (#D1FF42) */
       div.stButton > button[kind="secondary"],
       div.stDownloadButton > button {
         background-color: #FFFFFF !important;
-        color: var(--js-ink) !important;
-        border: 1px solid #E2E0DC !important;
+        color: var(--elite-blue) !important;
+        border: 1.5px solid var(--ice-blue) !important;
         border-radius: 9999px !important;
         font-weight: 700 !important;
         min-height: 44px !important;
         padding: 0.5rem 1.25rem !important;
-        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+        box-shadow: 0 2px 6px rgba(2, 81, 176, 0.05) !important;
         transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
                     box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
                     background-color 0.18s ease,
@@ -290,20 +293,19 @@ st.markdown(
       }
       div.stButton > button[kind="secondary"]:hover,
       div.stDownloadButton > button:hover {
-        background-color: var(--js-peach-bg) !important;
-        border-color: var(--js-peach-border) !important;
-        color: var(--js-orange) !important;
+        background-color: var(--volt-lime) !important;
+        border-color: var(--volt-lime-border) !important;
+        color: var(--elite-blue) !important;
         transform: translateY(-1.5px) !important;
-        box-shadow: 0 6px 14px -3px rgba(236, 99, 35, 0.18) !important;
+        box-shadow: 0 6px 16px -3px rgba(2, 81, 176, 0.18) !important;
       }
       div.stButton > button[kind="secondary"]:active,
       div.stDownloadButton > button:active {
         transform: translateY(1px) scale(0.95) !important;
-        box-shadow: 0 0 0 4px rgba(253, 186, 116, 0.42) !important;
+        box-shadow: 0 0 0 4px rgba(209, 255, 66, 0.55) !important;
         transition-duration: 0.07s !important;
       }
 
-      /* Seletor de modo (Upload PDF / Colar texto) com animação estilo pílula */
       div[data-testid="stSegmentedControl"] button,
       div[data-baseweb="tab-list"] button {
         transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
@@ -318,57 +320,60 @@ st.markdown(
       div[data-baseweb="input"] > div,
       div[data-baseweb="textarea"] > div {
         border-radius: 16px !important;
-        border-color: #E7E5E0 !important;
-        background-color: #FAF9F6 !important;
+        border-color: var(--ice-blue) !important;
+        background-color: var(--ice-blue-canvas) !important;
         transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease !important;
       }
       div[data-baseweb="input"] > div:focus-within,
       div[data-baseweb="textarea"] > div:focus-within {
-        border-color: var(--js-orange) !important;
-        box-shadow: 0 0 0 3px rgba(253, 186, 116, 0.35) !important;
+        border-color: var(--elite-blue) !important;
+        box-shadow: 0 0 0 3px rgba(2, 81, 176, 0.18) !important;
         background-color: #FFFFFF !important;
       }
 
       .js-floating-header {
-        background: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.94);
         backdrop-filter: blur(12px);
-        border: 1px solid rgba(234, 232, 228, 0.9);
+        border: 1.5px solid var(--ice-blue);
         border-radius: 9999px;
         padding: 10px 18px 10px 24px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        box-shadow: 0 8px 24px -6px rgba(15, 23, 42, 0.06);
+        box-shadow: 0 8px 24px -6px rgba(2, 81, 176, 0.08);
         margin-bottom: 30px;
       }
 
+      /* Marca-texto em VOLT LIME (#D1FF42) com texto ELITE BLUE (#0251B0), fiel à imagem */
       .js-highlighter {
-        background-color: var(--js-peach-highlight);
+        background-color: var(--volt-lime);
+        color: var(--elite-blue);
         padding: 2px 14px 4px 14px;
-        border-radius: 6px;
+        border-radius: 8px;
         display: inline-block;
         transform: rotate(-1.2deg);
       }
 
+      /* Pílula de categoria em BLUE (#C7D1DD) com texto ELITE BLUE (#0251B0), fiel ao card inferior da imagem */
       .js-category-pill {
         display: inline-block;
         padding: 5px 15px;
         border-radius: 9999px;
-        background-color: #FFF5ED;
-        border: 1px solid #FDBA74;
-        color: #EA580C;
+        background-color: rgba(199, 209, 221, 0.45);
+        border: 1.5px solid var(--ice-blue);
+        color: var(--elite-blue);
         font-size: 0.75rem;
-        font-weight: 700;
+        font-weight: 800;
         letter-spacing: 0.04em;
         text-transform: uppercase;
       }
 
       .js-inner-elevated {
         background: #FFFFFF;
-        border: 1px solid #EFECE6;
+        border: 1.5px solid var(--ice-blue);
         border-radius: 20px;
         padding: 22px;
-        box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+        box-shadow: 0 12px 32px -8px rgba(2, 81, 176, 0.07), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
       }
 
       .js-chat-row {
@@ -381,7 +386,7 @@ st.markdown(
         width: 30px;
         height: 30px;
         border-radius: 9999px;
-        background-color: #111827;
+        background-color: var(--elite-blue);
         color: #FFFFFF;
         font-size: 0.75rem;
         font-weight: 800;
@@ -392,7 +397,8 @@ st.markdown(
         margin-top: 2px;
       }
       .js-chat-bubble {
-        background-color: #F4F5F7;
+        background-color: var(--ice-blue-soft);
+        border: 1px solid var(--ice-blue);
         color: #1E293B;
         padding: 10px 16px;
         border-radius: 18px;
@@ -401,8 +407,8 @@ st.markdown(
         display: inline-block;
       }
       .js-chat-bubble-highlight {
-        background-color: #FFF6EE;
-        border: 1px solid #FDBA74;
+        background-color: #F8FAFC;
+        border: 1.5px solid var(--elite-blue);
         color: #0F172A;
         padding: 12px 16px;
         border-radius: 18px;
@@ -411,21 +417,12 @@ st.markdown(
         display: inline-block;
       }
 
+      /* Termos confirmados em VOLT LIME (#D1FF42) com texto ELITE BLUE (#0251B0) */
       .kw-match {
-        background-color: #FFE8D1;
-        color: #C2410C;
-        font-weight: 700;
-        padding: 2px 8px;
-        border-radius: 6px;
-        display: inline-block;
-        margin: 2px 1px;
-        font-size: 0.84rem;
-      }
-      .kw-missing {
-        background-color: #FEF2F2;
-        color: #B91C1C;
-        border: 1px dashed #FCA5A5;
-        font-weight: 600;
+        background-color: var(--volt-lime);
+        color: var(--elite-blue);
+        border: 1px solid var(--volt-lime-border);
+        font-weight: 800;
         padding: 2px 8px;
         border-radius: 6px;
         display: inline-block;
@@ -433,10 +430,22 @@ st.markdown(
         font-size: 0.84rem;
       }
 
-      /* Barra de atalhos rápidos pelos resultados */
+      /* Termos ausentes em BLUE (#C7D1DD) tracejado com texto ELITE BLUE (#0251B0) */
+      .kw-missing {
+        background-color: rgba(199, 209, 221, 0.38);
+        color: var(--elite-blue);
+        border: 1.5px dashed var(--elite-blue);
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+        display: inline-block;
+        margin: 2px 1px;
+        font-size: 0.84rem;
+      }
+
       .js-quick-nav {
         background: #FFFFFF;
-        border: 1px solid #EAE8E4;
+        border: 1.5px solid var(--ice-blue);
         border-radius: 9999px;
         padding: 8px 16px;
         display: flex;
@@ -444,22 +453,23 @@ st.markdown(
         justify-content: space-between;
         flex-wrap: wrap;
         gap: 8px;
-        box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.05);
+        box-shadow: 0 4px 14px -4px rgba(2, 81, 176, 0.06);
         margin: 12px 0 18px 0;
       }
       .js-quick-link {
         text-decoration: none;
         font-size: 0.82rem;
         font-weight: 700;
-        color: #334155;
+        color: var(--elite-blue);
         padding: 6px 14px;
         border-radius: 9999px;
-        background: #F8F7F4;
-        transition: background-color 0.15s ease, color 0.15s ease;
+        background: var(--ice-blue-soft);
+        transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
       }
       .js-quick-link:hover {
-        background: #FFF5ED;
-        color: #EA580C;
+        background: var(--volt-lime);
+        color: var(--elite-blue);
+        transform: translateY(-1px);
       }
 
       @keyframes ringDraw {
@@ -485,49 +495,48 @@ st.markdown(
 chave_env_presente = bool(os.getenv("GEMINI_API_KEY"))
 tem_resultado = "resultado" in st.session_state
 
-# 1. Barra Flutuante em Pílula com Atalhos Diretos
+# 1. Barra Flutuante em Pílula com a paleta Elite Blue + Volt Lime + Ice Blue
 links_topo = (
     '<a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>'
     '<a href="#card-especialista" class="js-quick-link">2. Reescritas IA</a>'
     '<a href="#card-adaptacao" class="js-quick-link">3. Vaga x Currículo</a>'
     if tem_resultado
-    else '<span style="font-size:0.84rem; font-weight:600; color:#64748B;">Triagem ATS em 2 passos</span>'
+    else '<span style="font-size:0.84rem; font-weight:700; color:#0251B0;">Triagem ATS em 2 passos</span>'
 )
 
 st.markdown(
     f"""<div class="js-floating-header">
 <div style="display:flex; align-items:center; gap:10px;">
-  <span style="font-size:1.25rem; font-weight:800; color:#0F172A; letter-spacing:-0.03em;">Analisador ATS</span>
+  <span style="font-size:1.25rem; font-weight:800; color:#0251B0; letter-spacing:-0.03em;">Analisador ATS</span>
 </div>
 <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
   {links_topo}
-  <a href="#secao-analise" style="text-decoration:none; background:#EC6323; color:#FFFFFF; font-weight:700; font-size:0.86rem; padding:8px 18px; border-radius:9999px; box-shadow:0 4px 12px rgba(236,99,35,0.3);">Começar</a>
+  <a href="#secao-analise" style="text-decoration:none; background:#0251B0; color:#FFFFFF; font-weight:700; font-size:0.86rem; padding:8px 18px; border-radius:9999px; box-shadow:0 4px 12px rgba(2,81,176,0.3);">Começar</a>
 </div>
 </div>""",
     unsafe_allow_html=True,
 )
 
-# 2. Hero Centralizado Fiel ao JobStep
+# 2. Hero Centralizado com destaque VOLT LIME (#D1FF42) e texto ELITE BLUE (#0251B0)
 st.markdown(
     """<div style="text-align:center; padding: 6px 12px 18px 12px;">
 <h1 style="font-size:clamp(2.2rem, 4.5vw, 3.35rem); font-weight:800; color:#0F172A; letter-spacing:-0.035em; line-height:1.15; margin:0;">
   Analise seu currículo <span class="js-highlighter">com IA</span>
 </h1>
-<p style="font-size:1.12rem; color:#475569; max-width:650px; margin:16px auto 12px auto; line-height:1.6; font-weight:400;">
+<p style="font-size:1.12rem; color:#334155; max-width:650px; margin:16px auto 12px auto; line-height:1.6; font-weight:400;">
   Avalie seu currículo, reescreva e adapte a cada vaga — em minutos, não em horas.
 </p>
 <div style="display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; font-size:0.86rem; color:#334155; margin-top:8px;">
   <span>🔒 Seus currículos continuam privados</span>
-  <span style="color:#CBD5E1;">•</span>
-  <span><strong>Triagem ATS</strong> com rubrica transparente</span>
-  <span style="color:#CBD5E1;">•</span>
-  <span style="color:#059669; font-weight:700;">★ Proteção LGPD ativa</span>
+  <span style="color:#C7D1DD;">•</span>
+  <span><strong style="color:#0251B0;">Triagem ATS</strong> com rubrica transparente</span>
+  <span style="color:#C7D1DD;">•</span>
+  <span style="background:#D1FF42; color:#0251B0; font-weight:800; padding:2px 10px; border-radius:9999px;">★ Proteção LGPD ativa</span>
 </div>
 </div>""",
     unsafe_allow_html=True,
 )
 
-# Botões de ação rápida no Hero: Testar com Exemplo + Limpar (quando já houver dados)
 if tem_resultado or st.session_state.get("cv_texto") or st.session_state.get("vaga_texto"):
     col_esq_hero, col_btn_ex, col_btn_limpar, col_dir_hero = st.columns([0.9, 1.5, 1.1, 0.9])
     with col_btn_ex:
@@ -554,29 +563,29 @@ else:
             on_click=carregar_exemplo,
         )
 
-# Faixa Visual Antes vs. Depois
+# Faixa Visual Antes vs. Depois usando #C7D1DD, #0251B0 e #D1FF42
 nota_exibida_hero = st.session_state["resultado"].nota_compatibilidade if tem_resultado else 87
 st.markdown(
     f"""<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin: 16px 0 32px 0;">
-<div style="background:rgba(255,255,255,0.75); border:1px solid #EAE8E4; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px; opacity:0.85;">
-  <div style="width:42px; height:42px; border-radius:9999px; border:3px solid #D6D3D1; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#64748B; flex-shrink:0;">38</div>
+<div style="background:rgba(255,255,255,0.8); border:1.5px solid #C7D1DD; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px;">
+  <div style="width:42px; height:42px; border-radius:9999px; border:3px solid #C7D1DD; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#64748B; flex-shrink:0;">38</div>
   <div>
-    <div style="font-size:0.8rem; font-weight:700; color:#475569;">Currículo genérico</div>
-    <div style="font-size:0.74rem; color:#94A3B8;">Sem palavras-chave da vaga</div>
+    <div style="font-size:0.8rem; font-weight:700; color:#334155;">Currículo genérico</div>
+    <div style="font-size:0.74rem; color:#64748B;">Sem palavras-chave da vaga</div>
   </div>
 </div>
-<div style="background:rgba(255,255,255,0.75); border:1px solid #EAE8E4; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px; opacity:0.85;">
-  <div style="width:42px; height:42px; border-radius:9999px; border:3px solid #FDBA74; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#EA580C; flex-shrink:0;">54</div>
+<div style="background:rgba(255,255,255,0.8); border:1.5px solid #C7D1DD; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px;">
+  <div style="width:42px; height:42px; border-radius:9999px; border:3px solid #0251B0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#0251B0; flex-shrink:0;">54</div>
   <div>
-    <div style="font-size:0.8rem; font-weight:700; color:#475569;">Parcialmente alinhado</div>
-    <div style="font-size:0.74rem; color:#94A3B8;">Tópicos vagos sem métricas</div>
+    <div style="font-size:0.8rem; font-weight:700; color:#334155;">Parcialmente alinhado</div>
+    <div style="font-size:0.74rem; color:#64748B;">Tópicos vagos sem métricas</div>
   </div>
 </div>
-<div style="background:#FFFFFF; border:1.5px solid #FDBA74; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px; box-shadow:0 8px 20px -6px rgba(236,99,35,0.18);">
-  <div style="width:42px; height:42px; border-radius:9999px; border:3.5px solid #EC6323; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.88rem; color:#0F172A; flex-shrink:0;">{nota_exibida_hero}</div>
+<div style="background:#FFFFFF; border:2px solid #0251B0; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px; box-shadow:0 8px 20px -6px rgba(2,81,176,0.22);">
+  <div style="width:42px; height:42px; border-radius:9999px; background:#D1FF42; border:2.5px solid #0251B0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.88rem; color:#0251B0; flex-shrink:0;">{nota_exibida_hero}</div>
   <div>
     <div style="font-size:0.82rem; font-weight:800; color:#0F172A;">Otimizado para a vaga</div>
-    <div style="font-size:0.74rem; color:#EA580C; font-weight:600;">✓ Pronto para triagem ATS</div>
+    <div style="font-size:0.74rem; color:#0251B0; font-weight:700;">✓ Pronto para triagem ATS</div>
   </div>
 </div>
 </div>""",
@@ -589,14 +598,13 @@ st.markdown(
 <h2 style="font-size:clamp(1.55rem, 3vw, 2.1rem); font-weight:800; color:#0F172A; letter-spacing:-0.03em; margin:0;">
   <span class="js-highlighter">Mais entrevistas</span> em apenas 2 passos
 </h2>
-<p style="font-size:1rem; color:#64748B; margin:6px 0 0 0;">
+<p style="font-size:1rem; color:#475569; margin:6px 0 0 0;">
   É simples como 1–2: envie seu currículo, cole a vaga e receba a revisão completa.
 </p>
 </div>""",
     unsafe_allow_html=True,
 )
 
-# Painel de configuração da Chave de API visível na própria página (evita que o usuário procure na sidebar oculta)
 label_expander_api = (
     "⚙️ Configuração da IA e Privacidade LGPD (✓ Chave Gemini ativa)"
     if chave_env_presente
@@ -638,7 +646,6 @@ with col_cv:
             unsafe_allow_html=True,
         )
 
-        # Seletor que alterna automaticamente para "Colar texto" ao clicar em "Testar com exemplo"
         modo_cv = st.segmented_control(
             "Formato de entrada do currículo",
             options=["Upload de PDF", "Colar texto"],
@@ -656,9 +663,9 @@ with col_cv:
                 try:
                     texto_pdf_extraido = extrair_texto_pdf(arquivo)
                     st.markdown(
-                        f"""<div style="margin-top:6px; padding:10px 14px; border-radius:14px; border:1.5px dashed #FDBA74; background:#FFFBF7; text-align:center;">
-<div style="height:5px; width:100%; background:#EC6323; border-radius:9999px; margin-bottom:6px;" class="bar-animated"></div>
-<span style="font-size:0.82rem; font-weight:700; color:#EA580C;">✓ {html.escape(arquivo.name)} ({len(texto_pdf_extraido)} caracteres extraídos)</span>
+                        f"""<div style="margin-top:6px; padding:10px 14px; border-radius:14px; border:1.5px dashed #0251B0; background:#EDF2F7; text-align:center;">
+<div style="height:5px; width:100%; background:#0251B0; border-radius:9999px; margin-bottom:6px;" class="bar-animated"></div>
+<span style="font-size:0.82rem; font-weight:700; color:#0251B0;">✓ {html.escape(arquivo.name)} ({len(texto_pdf_extraido)} caracteres extraídos)</span>
 </div>""",
                         unsafe_allow_html=True,
                     )
@@ -677,10 +684,10 @@ with col_cv:
 
         texto_cv_ativo = texto_pdf_extraido if (modo_cv == "Upload de PDF" and arquivo) else (st.session_state.get("cv_texto") or "")
         qtd_cv = len(texto_cv_ativo.strip())
-        cor_status_cv = "#059669" if qtd_cv >= 50 else "#64748B"
+        cor_status_cv = "#0251B0" if qtd_cv >= 50 else "#64748B"
         icone_status_cv = "✓ Pronto" if qtd_cv >= 50 else "Mínimo: 50 caracteres"
         st.markdown(
-            f'<div style="font-size:0.78rem; color:{cor_status_cv}; font-weight:600; margin-top:4px;">'
+            f'<div style="font-size:0.78rem; color:{cor_status_cv}; font-weight:700; margin-top:4px;">'
             f'{icone_status_cv} ({qtd_cv} / 15.000 caract.) · Proteção LGPD {"ativa" if mascarar_lgpd else "desativada"}'
             f"</div>",
             unsafe_allow_html=True,
@@ -689,7 +696,7 @@ with col_cv:
 with col_vaga:
     with st.container(border=True):
         qtd_vaga = len((st.session_state.get("vaga_texto") or "").strip())
-        cor_status_vaga = "#059669" if qtd_vaga >= 30 else "#64748B"
+        cor_status_vaga = "#0251B0" if qtd_vaga >= 30 else "#64748B"
         icone_status_vaga = "✓ Pronta" if qtd_vaga >= 30 else "Mínimo: 30 caracteres"
 
         st.markdown(
@@ -709,7 +716,7 @@ with col_vaga:
             placeholder="Cole aqui o texto completo da vaga para comparar com seu currículo...",
         )
         st.markdown(
-            f'<div style="font-size:0.78rem; color:{cor_status_vaga}; font-weight:600; margin-top:4px;">'
+            f'<div style="font-size:0.78rem; color:{cor_status_vaga}; font-weight:700; margin-top:4px;">'
             f"{icone_status_vaga} ({qtd_vaga} / 15.000 caract.) · A IA rastreia cada requisito do anúncio"
             f"</div>",
             unsafe_allow_html=True,
@@ -749,12 +756,12 @@ if st.button("Enviar currículo e analisar com IA →", type="primary", use_cont
                 cliente = criar_cliente(api_key or None)
                 placeholder_feedback.markdown(
                     """<div class="js-inner-elevated" style="margin-top:16px;">
-<div style="font-size:0.9rem; font-weight:700; color:#EC6323; margin-bottom:12px;">
+<div style="font-size:0.9rem; font-weight:700; color:#0251B0; margin-bottom:12px;">
   Analisando seu currículo e comparando com a vaga...
 </div>
-<div style="height:18px; width:45%; background:#EAE8E4; border-radius:8px; margin-bottom:10px;"></div>
-<div style="height:14px; width:88%; background:#EAE8E4; border-radius:8px; margin-bottom:8px;"></div>
-<div style="height:14px; width:70%; background:#EAE8E4; border-radius:8px;"></div>
+<div style="height:18px; width:45%; background:#C7D1DD; border-radius:8px; margin-bottom:10px;"></div>
+<div style="height:14px; width:88%; background:#C7D1DD; border-radius:8px; margin-bottom:8px;"></div>
+<div style="height:14px; width:70%; background:#C7D1DD; border-radius:8px;"></div>
 </div>""",
                     unsafe_allow_html=True,
                 )
@@ -780,12 +787,11 @@ if r:
     abrangencia, estrutura, clareza = calcular_subnotas(r)
     faixa = faixa_nota(r.nota_compatibilidade)
 
-    # Barra de navegação rápida do resultado + Download direto no topo
     col_nav_res, col_dl_top = st.columns([3.2, 1.2], vertical_alignment="center")
     with col_nav_res:
         st.markdown(
             f"""<div class="js-quick-nav" style="margin:6px 0;">
-<span style="font-size:0.84rem; font-weight:800; color:#0F172A; padding-left:6px;">Diagnóstico concluído ({r.nota_compatibilidade}/100):</span>
+<span style="font-size:0.84rem; font-weight:800; color:#0251B0; padding-left:6px;">Diagnóstico concluído ({r.nota_compatibilidade}/100):</span>
 <div style="display:flex; gap:6px; flex-wrap:wrap;">
   <a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>
   <a href="#card-especialista" class="js-quick-link">2. Reescritas ({len(r.melhorias)})</a>
@@ -805,7 +811,7 @@ if r:
         )
 
     # -------------------------------------------------------------------------
-    # CARTÃO 1 DO JOBSTEP: PONTUAÇÃO ("Pontuação do currículo")
+    # CARTÃO 1: PONTUAÇÃO (ELITE BLUE #0251B0 + VOLT LIME #D1FF42 + BLUE #C7D1DD)
     # -------------------------------------------------------------------------
     with st.container(border=True):
         st.markdown(
@@ -815,55 +821,58 @@ if r:
   Pontuação do currículo
 </h2>
 <div class="js-inner-elevated">
-  <div style="font-size:0.88rem; font-weight:600; color:#94A3B8; margin-bottom:14px;">
-    Pontuação do currículo
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+    <span style="font-size:0.88rem; font-weight:700; color:#64748B;">Pontuação do currículo</span>
+    <span style="background:#D1FF42; color:#0251B0; font-weight:800; font-size:0.78rem; padding:3px 12px; border-radius:9999px;">
+      ✓ {html.escape(faixa)}
+    </span>
   </div>
   <div style="display:flex; align-items:center; gap:18px; margin-bottom:22px;">
     <div style="position:relative; width:68px; height:68px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
       <svg style="width:68px; height:68px; transform:rotate(-90deg);" viewBox="0 0 36 36">
-        <path stroke="#F1F0EC" stroke-width="3.8" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-        <path class="ring-animated" stroke="#EC6323" stroke-dasharray="{r.nota_compatibilidade}, 100" stroke-linecap="round" stroke-width="3.8" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+        <path stroke="#C7D1DD" stroke-width="3.8" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+        <path class="ring-animated" stroke="#0251B0" stroke-dasharray="{r.nota_compatibilidade}, 100" stroke-linecap="round" stroke-width="3.8" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
       </svg>
-      <span style="position:absolute; font-size:1.25rem; font-weight:800; color:#0F172A;">{r.nota_compatibilidade}</span>
+      <span style="position:absolute; font-size:1.25rem; font-weight:800; color:#0251B0;">{r.nota_compatibilidade}</span>
     </div>
     <div>
       <div style="font-size:1.25rem; font-weight:800; color:#0F172A;">{html.escape(faixa)}</div>
-      <div style="font-size:0.92rem; color:#94A3B8; margin-top:2px;">
+      <div style="font-size:0.92rem; color:#64748B; margin-top:2px;">
         {len(r.palavras_chave_encontradas)} competências confirmadas · {len(r.palavras_chave_ausentes)} ausentes na triagem
       </div>
     </div>
   </div>
   <div style="display:flex; flex-direction:column; gap:14px; font-size:0.9rem;">
     <div>
-      <div style="display:flex; justify-content:space-between; color:#94A3B8; font-weight:500; margin-bottom:6px;">
+      <div style="display:flex; justify-content:space-between; color:#334155; font-weight:600; margin-bottom:6px;">
         <span>Abrangência de requisitos</span>
-        <span>{abrangencia}%</span>
+        <span style="color:#0251B0; font-weight:800;">{abrangencia}%</span>
       </div>
-      <div style="width:100%; height:6px; background:#F4F3EF; border-radius:9999px; overflow:hidden;">
-        <div class="bar-animated" style="width:{abrangencia}%; height:100%; background:#EC6323; border-radius:9999px;"></div>
+      <div style="width:100%; height:7px; background:#EDF2F7; border-radius:9999px; overflow:hidden;">
+        <div class="bar-animated" style="width:{abrangencia}%; height:100%; background:#0251B0; border-radius:9999px;"></div>
       </div>
     </div>
     <div>
-      <div style="display:flex; justify-content:space-between; color:#94A3B8; font-weight:500; margin-bottom:6px;">
+      <div style="display:flex; justify-content:space-between; color:#334155; font-weight:600; margin-bottom:6px;">
         <span>Estrutura ATS</span>
-        <span>{estrutura}%</span>
+        <span style="color:#0251B0; font-weight:800;">{estrutura}%</span>
       </div>
-      <div style="width:100%; height:6px; background:#F4F3EF; border-radius:9999px; overflow:hidden;">
-        <div class="bar-animated" style="width:{estrutura}%; height:100%; background:#F28B50; border-radius:9999px; animation-delay:90ms;"></div>
+      <div style="width:100%; height:7px; background:#EDF2F7; border-radius:9999px; overflow:hidden;">
+        <div class="bar-animated" style="width:{estrutura}%; height:100%; background:#0251B0; border-radius:9999px; animation-delay:90ms;"></div>
       </div>
     </div>
     <div>
-      <div style="display:flex; justify-content:space-between; color:#94A3B8; font-weight:500; margin-bottom:6px;">
+      <div style="display:flex; justify-content:space-between; color:#334155; font-weight:600; margin-bottom:6px;">
         <span>Clareza e senioridade</span>
-        <span>{clareza}%</span>
+        <span style="color:#0251B0; font-weight:800;">{clareza}%</span>
       </div>
-      <div style="width:100%; height:6px; background:#F4F3EF; border-radius:9999px; overflow:hidden;">
-        <div class="bar-animated" style="width:{clareza}%; height:100%; background:#F7B27A; border-radius:9999px; animation-delay:180ms;"></div>
+      <div style="width:100%; height:7px; background:#EDF2F7; border-radius:9999px; overflow:hidden;">
+        <div class="bar-animated" style="width:{clareza}%; height:100%; background:#0251B0; border-radius:9999px; animation-delay:180ms;"></div>
       </div>
     </div>
   </div>
 </div>
-<p style="font-size:1.02rem; color:#475569; line-height:1.65; margin:20px 0 4px 0;">
+<p style="font-size:1.02rem; color:#334155; line-height:1.65; margin:20px 0 4px 0;">
   {html.escape(r.resumo)}
 </p>
 </div>""",
@@ -873,7 +882,7 @@ if r:
     st.write("")
 
     # -------------------------------------------------------------------------
-    # CARTÃO 2 DO JOBSTEP: ESPECIALISTA COM IA (Com botão de copiar em cada sugestão!)
+    # CARTÃO 2: ESPECIALISTA COM IA
     # -------------------------------------------------------------------------
     with st.container(border=True):
         st.markdown(
@@ -903,9 +912,9 @@ if r:
   </div>
 </div>
 <div class="js-chat-row" style="margin-bottom:4px;">
-  <div class="js-chat-avatar" style="background-color:#EC6323;">✓</div>
+  <div class="js-chat-avatar" style="background-color:#D1FF42; color:#0251B0;">✓</div>
   <div class="js-chat-bubble-highlight">
-    <strong>Sugestão otimizada para a vaga:</strong> {sugestao_grifada}
+    <strong style="color:#0251B0;">Sugestão otimizada para a vaga:</strong> {sugestao_grifada}
     <div style="font-size:0.78rem; color:#64748B; margin-top:6px;">
       Por que funciona: {html.escape(m.motivo)}
     </div>
@@ -920,7 +929,7 @@ if r:
     st.write("")
 
     # -------------------------------------------------------------------------
-    # CARTÃO 3 DO JOBSTEP: ADAPTAÇÃO ("Adapte seu currículo à vaga")
+    # CARTÃO 3: ADAPTAÇÃO
     # -------------------------------------------------------------------------
     with st.container(border=True):
         texto_vaga_atual = st.session_state.get("vaga_texto") or EXEMPLO_VAGA
@@ -958,47 +967,47 @@ if r:
 </h2>
 <div style="display:grid; grid-template-columns: 1fr 1.15fr; gap:18px;">
   <div class="js-inner-elevated">
-    <div style="font-size:0.76rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; color:#94A3B8; margin-bottom:12px;">
+    <div style="font-size:0.76rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; color:#0251B0; margin-bottom:12px;">
       Anúncio da Vaga
     </div>
     <div style="font-size:0.88rem; color:#334155; line-height:1.7;">
       {vaga_grifada_html}
     </div>
-    <div style="margin-top:16px; padding-top:14px; border-top:1px solid #F1F0EC;">
-      <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:#94A3B8; margin-bottom:6px;">
+    <div style="margin-top:16px; padding-top:14px; border-top:1px solid #C7D1DD;">
+      <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:#0251B0; margin-bottom:6px;">
         Termos que faltam incluir no currículo ({len(r.palavras_chave_ausentes)})
       </div>
       <div>{tags_falta}</div>
     </div>
   </div>
   <div class="js-inner-elevated">
-    <div style="font-size:0.76rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; color:#94A3B8; margin-bottom:12px;">
+    <div style="font-size:0.76rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; color:#0251B0; margin-bottom:12px;">
       Seu Currículo Otimizado
     </div>
-    <div style="display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid #F1F0EC; margin-bottom:14px;">
-      <div style="width:44px; height:44px; border-radius:9999px; background:#EDE9FE; color:#7C3AED; font-weight:800; font-size:1rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+    <div style="display:flex; align-items:center; gap:12px; padding-bottom:14px; border-bottom:1px solid #C7D1DD; margin-bottom:14px;">
+      <div style="width:44px; height:44px; border-radius:9999px; background:#D1FF42; border:2px solid #0251B0; color:#0251B0; font-weight:800; font-size:0.95rem; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
         CV
       </div>
       <div>
         <div style="font-size:1.02rem; font-weight:800; color:#0F172A;">Perfil Alinhado à Vaga</div>
-        <div style="font-size:0.82rem; color:#64748B;">Compatibilidade: {r.nota_compatibilidade}/100 ({html.escape(faixa)})</div>
+        <div style="font-size:0.82rem; color:#0251B0; font-weight:700;">Compatibilidade: {r.nota_compatibilidade}/100 ({html.escape(faixa)})</div>
       </div>
     </div>
     <div style="font-size:0.88rem; color:#1E293B; line-height:1.65; margin-bottom:14px;">
       {resumo_grifado_html}
     </div>
     <div style="margin-bottom:12px;">
-      <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:#94A3B8; margin-bottom:6px;">
+      <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:#0251B0; margin-bottom:6px;">
         Competências encontradas ({len(r.palavras_chave_encontradas)})
       </div>
       <div>{tags_ok}</div>
     </div>
-    <div style="padding-top:12px; border-top:1px solid #F1F0EC;">
-      <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:#94A3B8; margin-bottom:6px;">
+    <div style="padding-top:12px; border-top:1px solid #C7D1DD;">
+      <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:#0251B0; margin-bottom:6px;">
         Pontos fortes confirmados
       </div>
       <ul style="padding-left:18px; margin:0 0 10px 0;">{itens_fortes_html}</ul>
-      <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:#94A3B8; margin-bottom:6px;">
+      <div style="font-size:0.74rem; font-weight:800; text-transform:uppercase; color:#0251B0; margin-bottom:6px;">
         Lacunas de atenção
       </div>
       <ul style="padding-left:18px; margin:0;">{itens_lacunas_html}</ul>
