@@ -395,12 +395,17 @@ st.markdown(
         scroll-behavior: smooth;
       }
 
-      header[data-testid="stHeader"] {
-        background: transparent !important;
-      }
-
-      [data-testid="stAppDeployButton"] {
+      /* Oculta completamente a barra superior e o menu em inglês (System/Light/Dark/Print/Share/Deploy) do Streamlit */
+      header[data-testid="stHeader"],
+      [data-testid="stToolbar"],
+      [data-testid="stDecoration"],
+      [data-testid="stStatusWidget"],
+      [data-testid="stAppDeployButton"],
+      #MainMenu,
+      footer {
         display: none !important;
+        visibility: hidden !important;
+        height: 0 !important;
       }
 
       [data-testid="stFileUploaderDropzone"] button {
