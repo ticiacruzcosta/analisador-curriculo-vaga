@@ -1,3 +1,5 @@
+import xml.etree.ElementTree as ET
+import zipfile
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
@@ -27,7 +29,7 @@ def _obter_tamanho_arquivo(arquivo) -> int | None:
 def extrair_texto_pdf(arquivo) -> str:
     tamanho = _obter_tamanho_arquivo(arquivo)
     if tamanho is not None and tamanho > MAX_PDF_BYTES:
-        raise PDFError("O arquivo PDF excede o limite de 5 MB. Envie um arquivo menor.")
+        raise PDFError("O arquivo excede o limite de 5 MB. Envie um arquivo menor.")
 
     try:
         leitor = PdfReader(arquivo)
@@ -55,3 +57,59 @@ def extrair_texto_pdf(arquivo) -> str:
             "Cole o texto do currículo manualmente."
         )
     return texto
+
+
+def extrair_texto_docx(arquivo) -> str:
+    tamanho = _obter_tamanho_arquivo(arquivo)
+    if tamanho is not None and tamanho > MAX_PDF_BYTES:
+        raise PDFError("O arquivo Word (.docx) excede o limite de 5 MB. Envie um arquivo menor.")
+
+    try:
+        with zipfile.ZipFile(arquivo) as docx_zip:
+            if "word/document.xml" not in docx_zip.namelist():
+                raise PDFError("O arquivo .docx enviado não contém um documento de texto válido.")
+            xml_bytes = docx_zip.read("word/document.xml")
+
+        raiz = ET.fromstring(xml_bytes)
+        paragrafos: list[str] = []
+        for elem in raiz.iter():
+            tag_limpa = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
+            if tag_limpa == "p":
+                trechos = [
+                    n.text
+                    for n in elem.iter()
+                    if (n.tag.split("}")[-1] if "}" in n.tag else n.tag) == "t" and n.text
+                ]
+                if trechos:
+                    paragrafos.append("".join(trechos))
+
+        texto = "\n".join(paragrafos).strip()
+    except PDFError:
+        raise
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError, OSError):
+        raise PDFError("Não foi possível ler o arquivo Word (.docx). Verifique o arquivo ou cole o texto.")
+
+    if not texto:
+        raise PDFError("O arquivo Word (.docx) está vazio. Cole o texto do currículo manualmente.")
+    return texto
+
+
+def extrair_texto_arquivo(arquivo) -> str:
+    nome = (getattr(arquivo, "name", "") or "").lower()
+    if nome.endswith(".docx"):
+        return extrair_texto_docx(arquivo)
+    if nome.endswith(".txt"):
+        tamanho = _obter_tamanho_arquivo(arquivo)
+        if tamanho is not None and tamanho > MAX_PDF_BYTES:
+            raise PDFError("O arquivo de texto excede o limite de 5 MB.")
+        try:
+            conteudo = arquivo.read()
+            if hasattr(arquivo, "seek"):
+                arquivo.seek(0)
+            texto = conteudo.decode("utf-8", errors="replace").strip() if isinstance(conteudo, bytes) else str(conteudo).strip()
+        except OSError:
+            raise PDFError("Não foi possível ler o arquivo de texto (.txt).")
+        if not texto:
+            raise PDFError("O arquivo de texto (.txt) está vazio.")
+        return texto
+    return extrair_texto_pdf(arquivo)

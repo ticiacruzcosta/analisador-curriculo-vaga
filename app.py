@@ -19,7 +19,7 @@ from src.analyzer import (
     mascarar_dados_sensiveis,
     resultado_para_markdown,
 )
-from src.pdf_utils import PDFError, extrair_texto_pdf
+from src.pdf_utils import PDFError, extrair_texto_arquivo
 
 load_dotenv(override=True)
 
@@ -34,101 +34,266 @@ if resultado_sessao is not None and getattr(resultado_sessao, "schema_version", 
     st.session_state.pop("resultado", None)
     st.session_state.pop("ultimo_hash_analise", None)
 
-if "modo_entrada_cv" not in st.session_state or st.session_state["modo_entrada_cv"] not in ("Enviar PDF", "Colar texto"):
-    st.session_state["modo_entrada_cv"] = "Enviar PDF"
+if "modo_entrada_cv" not in st.session_state or st.session_state["modo_entrada_cv"] not in ("Enviar arquivo", "Colar texto"):
+    st.session_state["modo_entrada_cv"] = "Enviar arquivo"
 
-EXEMPLO_CV = (
-    "Maria Silva - Desenvolvedora Python e Interfaces Júnior\n"
-    "Resumo: 2 anos de experiência no desenvolvimento de aplicações web e APIs REST em Python, "
-    "com foco em usabilidade, prototipação no Figma e modelagem de banco de dados SQL.\n\n"
-    "Experiência Profissional:\n"
-    "- Desenvolvedora Python Júnior na Soluções Digitais (2024 - Atual):\n"
-    "  Criei rotas de API e consultas no banco de dados PostgreSQL para o sistema interno de RH. "
-    "Colaborei com a equipe de produto na definição de fluxos de tela e controle de versão com Git.\n"
-    "- Estagiária de Desenvolvimento Web no Estúdio Web (2023 - 2024):\n"
-    "  Desenvolvi interfaces responsivas, protótipos no Figma e rotinas de automação em Python.\n\n"
-    "Formação e Competências:\n"
-    "Graduação em Sistemas de Informação. Habilidades: Python, SQL, PostgreSQL, APIs REST, Git, Figma, HTML e CSS."
-)
+if "area_exemplo" not in st.session_state:
+    st.session_state["area_exemplo"] = "Tecnologia (Python)"
 
-EXEMPLO_VAGA = (
-    "Desenvolvedor(a) Python Júnior / Pleno\n\n"
-    "Responsabilidades:\n"
-    "- Desenvolver e manter APIs REST escaláveis em Python;\n"
-    "- Escrever consultas SQL otimizadas e garantir a qualidade do código com testes automatizados;\n"
-    "- Colaborar com a equipe de design na implementação de interfaces centradas no usuário.\n\n"
-    "Requisitos obrigatórios:\n"
-    "- Experiência prática com Python e construção de APIs REST;\n"
-    "- Domínio de SQL (PostgreSQL ou MySQL) e controle de versão com Git;\n"
-    "- Experiência com testes automatizados utilizando pytest.\n\n"
-    "Requisitos desejáveis:\n"
-    "- Conhecimento em Docker e rotinas de integração contínua;\n"
-    "- Noções de sistemas de design e prototipação no Figma."
-)
-
-RESULTADO_EXEMPLO = ResultadoAnalise(
-    nota_compatibilidade=87,
-    resumo=(
-        "O currículo comprova experiência prática nos requisitos principais de Python, APIs REST, SQL (PostgreSQL) e Git, "
-        "além do diferencial desejável em Figma e construção de interfaces. A principal lacuna técnica está na ausência de "
-        "menção a testes automatizados com pytest e uso de contêineres com Docker."
-    ),
-    pontos_fortes=[
-        "Experiência direta com desenvolvimento de APIs REST em Python e consultas SQL em PostgreSQL.",
-        "Domínio comprovado de prototipação no Figma e colaboração com a equipe de produto em fluxos de interface.",
-        "Uso prático de controle de versão com Git em ambiente de equipe.",
-    ],
-    palavras_chave_encontradas=[
-        "Python",
-        "APIs REST",
-        "SQL",
-        "PostgreSQL",
-        "Git",
-        "Figma",
-        "Interfaces",
-    ],
-    palavras_chave_ausentes=[
-        "pytest",
-        "Testes automatizados",
-        "Docker",
-        "Integração contínua",
-    ],
-    lacunas=[
-        "Não menciona experiência com escrita de testes automatizados ou uso da biblioteca pytest (requisito obrigatório).",
-        "Não cita vivência com contêineres (Docker) ou automação de publicação (integração contínua).",
-    ],
-    melhorias=[
-        Melhoria(
-            trecho_original="Criei rotas de API e consultas no banco de dados PostgreSQL para o sistema interno de RH.",
-            sugestao=(
-                "Desenvolvi e mantive APIs REST em Python com consultas SQL otimizadas em PostgreSQL para o sistema de RH, "
-                "atendendo [inclua o número de usuários ou requisições] com redução de [inclua o % real] no tempo de resposta."
-            ),
-            motivo="Substitui uma descrição genérica de tarefa por termos exatos da vaga (APIs REST, SQL otimizado) e espaço para impacto mensurável.",
+EXEMPLOS = {
+    "Tecnologia (Python)": {
+        "cv": (
+            "Maria Silva - Desenvolvedora Python e Interfaces Júnior\n"
+            "Resumo: 2 anos de experiência no desenvolvimento de aplicações web e APIs REST em Python, "
+            "com foco em usabilidade, prototipação no Figma e modelagem de banco de dados SQL.\n\n"
+            "Experiência Profissional:\n"
+            "- Desenvolvedora Python Júnior na Soluções Digitais (2024 - Atual):\n"
+            "  Criei rotas de API e consultas no banco de dados PostgreSQL para o sistema interno de RH. "
+            "Colaborei com a equipe de produto na definição de fluxos de tela e controle de versão com Git.\n"
+            "- Estagiária de Desenvolvimento Web no Estúdio Web (2023 - 2024):\n"
+            "  Desenvolvi interfaces responsivas, protótipos no Figma e rotinas de automação em Python.\n\n"
+            "Formação e Competências:\n"
+            "Graduação em Sistemas de Informação. Habilidades: Python, SQL, PostgreSQL, APIs REST, Git, Figma, HTML e CSS."
         ),
-        Melhoria(
-            trecho_original="Colaborei com a equipe de produto na definição de fluxos de tela e controle de versão com Git.",
-            sugestao=(
-                "Atuei junto à equipe de design e produto na prototipação de fluxos no Figma e implementação de interfaces "
-                "centradas no usuário, mantendo o controle de versão com Git."
-            ),
-            motivo="Conecta sua experiência de produto diretamente com as responsabilidades e diferenciais de sistemas de design descritos na vaga.",
+        "vaga": (
+            "Desenvolvedor(a) Python Júnior / Pleno\n\n"
+            "Responsabilidades:\n"
+            "- Desenvolver e manter APIs REST escaláveis em Python;\n"
+            "- Escrever consultas SQL otimizadas e garantir a qualidade do código com testes automatizados;\n"
+            "- Colaborar com a equipe de design na implementação de interfaces centradas no usuário.\n\n"
+            "Requisitos obrigatórios:\n"
+            "- Experiência prática com Python e construção de APIs REST;\n"
+            "- Domínio de SQL (PostgreSQL ou MySQL) e controle de versão com Git;\n"
+            "- Experiência com testes automatizados utilizando pytest.\n\n"
+            "Requisitos desejáveis:\n"
+            "- Conhecimento em Docker e rotinas de integração contínua;\n"
+            "- Noções de sistemas de design e prototipação no Figma."
         ),
-        Melhoria(
-            trecho_original="Desenvolvi interfaces responsivas, protótipos no Figma e rotinas de automação em Python.",
-            sugestao=(
-                "Construí interfaces web responsivas a partir de protótipos no Figma e automatizei rotinas em Python, "
-                "garantindo a validação das entregas com [especifique se aplicou testes unitários ou pytest]."
+        "resultado": ResultadoAnalise(
+            nota_compatibilidade=87,
+            resumo=(
+                "O currículo comprova experiência prática nos requisitos principais de Python, APIs REST, SQL (PostgreSQL) e Git, "
+                "além do diferencial desejável em Figma e construção de interfaces. A principal lacuna técnica está na ausência de "
+                "menção a testes automatizados com pytest e uso de contêineres com Docker."
             ),
-            motivo="Aproveita a experiência com automação em Python para evidenciar práticas de teste caso você tenha realizado validações automatizadas.",
+            pontos_fortes=[
+                "Experiência direta com desenvolvimento de APIs REST em Python e consultas SQL em PostgreSQL.",
+                "Domínio comprovado de prototipação no Figma e colaboração com a equipe de produto em fluxos de interface.",
+                "Uso prático de controle de versão com Git em ambiente de equipe.",
+            ],
+            palavras_chave_encontradas=[
+                "Python",
+                "APIs REST",
+                "SQL",
+                "PostgreSQL",
+                "Git",
+                "Figma",
+                "Interfaces",
+            ],
+            palavras_chave_ausentes=[
+                "pytest",
+                "Testes automatizados",
+                "Docker",
+                "Integração contínua",
+            ],
+            lacunas=[
+                "Não menciona experiência com escrita de testes automatizados ou uso da biblioteca pytest (requisito obrigatório).",
+                "Não cita vivência com contêineres (Docker) ou automação de publicação (integração contínua).",
+            ],
+            melhorias=[
+                Melhoria(
+                    trecho_original="Criei rotas de API e consultas no banco de dados PostgreSQL para o sistema interno de RH.",
+                    sugestao=(
+                        "Desenvolvi e mantive APIs REST em Python com consultas SQL otimizadas em PostgreSQL para o sistema de RH, "
+                        "atendendo [inclua o número de usuários ou requisições] com redução de [inclua o % real] no tempo de resposta."
+                    ),
+                    motivo="Substitui uma descrição genérica de tarefa por termos exatos da vaga (APIs REST, SQL otimizado) e espaço para impacto mensurável.",
+                ),
+                Melhoria(
+                    trecho_original="Colaborei com a equipe de produto na definição de fluxos de tela e controle de versão com Git.",
+                    sugestao=(
+                        "Atuei junto à equipe de design e produto na prototipação de fluxos no Figma e implementação de interfaces "
+                        "centradas no usuário, mantendo o controle de versão com Git."
+                    ),
+                    motivo="Conecta sua experiência de produto diretamente com as responsabilidades e diferenciais de sistemas de design descritos na vaga.",
+                ),
+                Melhoria(
+                    trecho_original="Desenvolvi interfaces responsivas, protótipos no Figma e rotinas de automação em Python.",
+                    sugestao=(
+                        "Construí interfaces web responsivas a partir de protótipos no Figma e automatizei rotinas em Python, "
+                        "garantindo a validação das entregas com [especifique se aplicou testes unitários ou pytest]."
+                    ),
+                    motivo="Aproveita a experiência com automação em Python para evidenciar práticas de teste caso você tenha realizado validações automatizadas.",
+                ),
+            ],
+            resumo_profissional_sugerido=(
+                "Desenvolvedora Python com 2 anos de experiência na construção de APIs REST, modelagem e otimização de consultas SQL "
+                "(PostgreSQL) e controle de versão com Git. Forte atuação na ponte entre engenharia e design, com domínio de prototipação "
+                "no Figma e desenvolvimento de interfaces centradas no usuário."
+            ),
+            mensagem_recrutador=(
+                "Olá! Vi a vaga de Desenvolvedor(a) Python e me identifiquei bastante com o desafio. Tenho 2 anos de experiência prática "
+                "com Python, construção de APIs REST, consultas SQL em PostgreSQL e versionamento com Git, além de facilidade para "
+                "colaborar com design no Figma. Adoraria conversar sobre como posso contribuir com a equipe!"
+            ),
         ),
-    ],
-    resumo_profissional_sugerido=(
-        "Desenvolvedora Python com 2 anos de experiência na construção de APIs REST, modelagem e otimização de consultas SQL "
-        "(PostgreSQL) e controle de versão com Git. Forte atuação na ponte entre engenharia e design, com domínio de prototipação "
-        "no Figma e desenvolvimento de interfaces centradas no usuário."
-    ),
-)
+    },
+    "Design (Interfaces)": {
+        "cv": (
+            "Lucas Mendes - Designer de Interfaces Júnior\n"
+            "Resumo: 1 ano e meio de experiência criando interfaces web e aplicativos no Figma, "
+            "com foco em pesquisa com usuários, protótipos navegáveis e organização de componentes.\n\n"
+            "Experiência Profissional:\n"
+            "- Designer de Interfaces Júnior na Agência Criativa (2024 - Atual):\n"
+            "  Desenhei telas para aplicativos financeiros no Figma e acompanhei entregas junto aos desenvolvedores.\n"
+            "- Estagiário de Design Digital na StartWeb (2023 - 2024):\n"
+            "  Apoiei na criação de fluxos de navegação, páginas institucionais e entrevistas com clientes.\n\n"
+            "Formação e Competências:\n"
+            "Graduação em Design Digital. Habilidades: Figma, Prototipação, Pesquisa com Usuários, HTML, CSS."
+        ),
+        "vaga": (
+            "Pessoa Designer de Produto (Júnior)\n\n"
+            "Responsabilidades:\n"
+            "- Criar fluxos de navegação, protótipos navegáveis no Figma e manter nossa biblioteca de componentes (Sistema de Design);\n"
+            "- Conduzir testes de usabilidade e pesquisa com usuários para validar soluções;\n"
+            "- Trabalhar em parceria com desenvolvedores garantindo acessibilidade e consistência visual.\n\n"
+            "Requisitos obrigatórios:\n"
+            "- Domínio do Figma e criação de protótipos interativos;\n"
+            "- Experiência com pesquisa com usuários e testes de usabilidade;\n"
+            "- Conhecimento em Sistemas de Design e acessibilidade digital."
+        ),
+        "resultado": ResultadoAnalise(
+            nota_compatibilidade=84,
+            resumo=(
+                "O currículo apresenta ótimo alinhamento com Figma, prototipação e pesquisa com usuários. "
+                "Para aumentar a nota na triagem, é importante explicitar a manutenção de Sistemas de Design, "
+                "aplicação de testes de usabilidade e critérios de acessibilidade."
+            ),
+            pontos_fortes=[
+                "Experiência prática com Figma e criação de protótipos navegáveis para web e aplicativos.",
+                "Vivência real trabalhando em conjunto com desenvolvedores na entrega de telas.",
+                "Base em pesquisa com usuários e entrevistas com clientes.",
+            ],
+            palavras_chave_encontradas=[
+                "Figma",
+                "Protótipos navegáveis",
+                "Pesquisa com usuários",
+                "Fluxos de navegação",
+            ],
+            palavras_chave_ausentes=[
+                "Testes de usabilidade",
+                "Sistema de Design",
+                "Acessibilidade",
+            ],
+            lacunas=[
+                "Cita organização de componentes, mas não usa o termo exato 'Sistema de Design' buscado pela triagem.",
+                "Não menciona condução de testes de usabilidade nem práticas de acessibilidade digital.",
+            ],
+            melhorias=[
+                Melhoria(
+                    trecho_original="Desenhei telas para aplicativos financeiros no Figma e acompanhei entregas junto aos desenvolvedores.",
+                    sugestao=(
+                        "Projetei fluxos e protótipos navegáveis no Figma para aplicativos financeiros, mantendo o Sistema de Design "
+                        "e colaborando com desenvolvedores para garantir consistência visual e acessibilidade."
+                    ),
+                    motivo="Inclui os termos 'Sistema de Design' e 'acessibilidade' conectados ao trabalho que você já realizava no Figma.",
+                ),
+                Melhoria(
+                    trecho_original="Apoiei na criação de fluxos de navegação, páginas institucionais e entrevistas com clientes.",
+                    sugestao=(
+                        "Conduzi pesquisa com usuários e testes de usabilidade em fluxos de navegação, aplicando os aprendizados "
+                        "para melhorar a conversão em [inclua o % ou resultado real]."
+                    ),
+                    motivo="Evidencia que as entrevistas com clientes faziam parte do processo de pesquisa e validação de usabilidade.",
+                ),
+            ],
+            resumo_profissional_sugerido=(
+                "Designer de Interfaces com 1 ano e meio de experiência na criação de protótipos navegáveis no Figma, fluxos de "
+                "navegação e organização de componentes. Atuação próxima a equipes de desenvolvimento com foco em pesquisa com "
+                "usuários, usabilidade e consistência visual."
+            ),
+            mensagem_recrutador=(
+                "Olá! Me candidatei à vaga de Pessoa Designer de Produto Júnior e gostaria de destacar minha experiência prática "
+                "com Figma, criação de protótipos navegáveis, pesquisa com usuários e trabalho direto com desenvolvedores. "
+                "Fico à disposição para apresentar meu portfólio!"
+            ),
+        ),
+    },
+    "Administrativo e Atendimento": {
+        "cv": (
+            "Carla Souza - Assistente Administrativa e Atendimento\n"
+            "Resumo: 3 anos de experiência em rotinas administrativas, atendimento ao cliente, controle de planilhas no Excel "
+            "e organização de documentos e relatórios gerenciais.\n\n"
+            "Experiência Profissional:\n"
+            "- Assistente Administrativa na Comercial Horizonte (2023 - Atual):\n"
+            "  Realizo atendimento a clientes, emissão de notas fiscais, controle de contas a pagar e preenchimento de planilhas no Excel.\n"
+            "- Auxiliar de Escritório na Serviços Alfa (2022 - 2023):\n"
+            "  Organizei arquivos, agendei reuniões e apoiei no controle de estoque e compras.\n\n"
+            "Formação e Competências:\n"
+            "Graduação em Administração. Habilidades: Excel, Atendimento ao Cliente, Emissão de Notas Fiscais, Relatórios."
+        ),
+        "vaga": (
+            "Analista Administrativo Júnior\n\n"
+            "Responsabilidades:\n"
+            "- Controlar contas a pagar e a receber, emissão de notas fiscais e relatórios financeiros no Excel;\n"
+            "- Prestar atendimento ao cliente e acompanhar indicadores de desempenho da área;\n"
+            "- Utilizar sistema ERP para registro de compras, faturamento e organização documental.\n\n"
+            "Requisitos obrigatórios:\n"
+            "- Experiência com rotinas administrativas, emissão de notas fiscais e contas a pagar;\n"
+            "- Domínio de Excel para relatórios e controle de indicadores;\n"
+            "- Experiência com atendimento ao cliente e uso de sistema ERP."
+        ),
+        "resultado": ResultadoAnalise(
+            nota_compatibilidade=89,
+            resumo=(
+                "Excelente compatibilidade com a vaga: o currículo comprova experiência direta em emissão de notas fiscais, "
+                "contas a pagar, Excel e atendimento ao cliente. Falta apenas especificar qual sistema ERP utilizava no dia a dia."
+            ),
+            pontos_fortes=[
+                "3 anos de experiência sólida em rotinas administrativas, contas a pagar e emissão de notas fiscais.",
+                "Vivência prática com Excel, relatórios gerenciais e atendimento ao cliente.",
+                "Formação em Administração alinhada ao cargo.",
+            ],
+            palavras_chave_encontradas=[
+                "Rotinas administrativas",
+                "Notas fiscais",
+                "Contas a pagar",
+                "Excel",
+                "Atendimento ao cliente",
+                "Relatórios",
+            ],
+            palavras_chave_ausentes=[
+                "Sistema ERP",
+                "Indicadores de desempenho",
+                "Contas a receber",
+            ],
+            lacunas=[
+                "Não menciona o nome do sistema ERP usado para emitir notas fiscais e controlar estoque.",
+                "Não explicita acompanhamento de indicadores de desempenho ou contas a receber.",
+            ],
+            melhorias=[
+                Melhoria(
+                    trecho_original="Realizo atendimento a clientes, emissão de notas fiscais, controle de contas a pagar e preenchimento de planilhas no Excel.",
+                    sugestao=(
+                        "Gerencio o faturamento e emissão de notas fiscais via sistema ERP [cite o nome do sistema], controle de "
+                        "contas a pagar e elaboração de relatórios e indicadores no Excel."
+                    ),
+                    motivo="Se você emitia notas fiscais em um sistema interno, citar o termo 'sistema ERP' garante pontuação máxima na triagem.",
+                ),
+            ],
+            resumo_profissional_sugerido=(
+                "Profissional de Administração com 3 anos de experiência em rotinas administrativas, emissão de notas fiscais, "
+                "controle de contas a pagar, gestão de estoque e atendimento ao cliente. Domínio de Excel para organização de "
+                "relatórios gerenciais e acompanhamento de processos."
+            ),
+            mensagem_recrutador=(
+                "Olá! Vi a oportunidade para Analista Administrativo Júnior e tenho 3 anos de experiência prática justamente com "
+                "emissão de notas fiscais, controle de contas a pagar, relatórios em Excel e atendimento ao cliente. "
+                "Será um prazer conversar sobre como posso somar à equipe!"
+            ),
+        ),
+    },
+}
 
 
 def destacar_termos_no_texto(texto: str, encontradas: list[str], ausentes: list[str] | None = None) -> str:
@@ -180,10 +345,12 @@ def calcular_subnotas(r: ResultadoAnalise) -> tuple[int, int, int]:
 
 
 def carregar_exemplo() -> None:
-    st.session_state["cv_texto"] = EXEMPLO_CV
-    st.session_state["vaga_texto"] = EXEMPLO_VAGA
+    area = st.session_state.get("area_exemplo", "Tecnologia (Python)")
+    dados = EXEMPLOS.get(area, EXEMPLOS["Tecnologia (Python)"])
+    st.session_state["cv_texto"] = dados["cv"]
+    st.session_state["vaga_texto"] = dados["vaga"]
     st.session_state["modo_entrada_cv"] = "Colar texto"
-    st.session_state["resultado"] = RESULTADO_EXEMPLO
+    st.session_state["resultado"] = dados["resultado"]
     st.session_state["dados_ocultados_lgpd"] = []
 
 
@@ -225,17 +392,15 @@ st.markdown(
         background: transparent !important;
       }
 
-      /* Oculta o botão nativo "Deploy" em inglês da barra superior do Streamlit */
       [data-testid="stAppDeployButton"] {
         display: none !important;
       }
 
-      /* Traduz os textos internos em inglês do componente nativo st.file_uploader para português */
       [data-testid="stFileUploaderDropzone"] button {
         font-size: 0 !important;
       }
       [data-testid="stFileUploaderDropzone"] button::after {
-        content: "Procurar PDF";
+        content: "Procurar arquivo";
         font-size: 0.85rem !important;
         font-weight: 700 !important;
         color: var(--elite-blue) !important;
@@ -245,14 +410,14 @@ st.markdown(
         display: none !important;
       }
       [data-testid="stFileUploaderDropzoneInstructions"] > div::before {
-        content: "Arraste e solte o arquivo PDF aqui";
+        content: "Arraste e solte seu currículo aqui (PDF, Word .docx ou .txt)";
         display: block;
         font-size: 0.88rem;
         font-weight: 600;
         color: var(--js-ink);
       }
       [data-testid="stFileUploaderDropzoneInstructions"] > div::after {
-        content: "Limite de 5 MB por arquivo • Formato PDF";
+        content: "Limite de 5 MB por arquivo • Formatos aceitos: PDF, DOCX e TXT";
         display: block;
         font-size: 0.76rem;
         color: var(--js-muted);
@@ -522,11 +687,12 @@ st.markdown(
 chave_env_presente = bool(os.getenv("GEMINI_API_KEY"))
 tem_resultado = "resultado" in st.session_state
 
-# 1. Barra Flutuante em Pílula 100% em Português
+# 1. Barra Flutuante em Pílula
 links_topo = (
     '<a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>'
     '<a href="#card-especialista" class="js-quick-link">2. Reescritas IA</a>'
     '<a href="#card-adaptacao" class="js-quick-link">3. Vaga x Currículo</a>'
+    '<a href="#card-checklist" class="js-quick-link">4. Revisão Final</a>'
     if tem_resultado
     else '<span style="font-size:0.84rem; font-weight:700; color:#0251B0;">Triagem inteligente em 2 passos</span>'
 )
@@ -546,7 +712,7 @@ st.markdown(
 
 # 2. Hero Centralizado
 st.markdown(
-    """<div style="text-align:center; padding: 6px 12px 18px 12px;">
+    """<div style="text-align:center; padding: 6px 12px 14px 12px;">
 <h1 style="font-size:clamp(2.2rem, 4.5vw, 3.35rem); font-weight:800; color:#0F172A; letter-spacing:-0.035em; line-height:1.15; margin:0;">
   Analise seu currículo <span class="js-highlighter">com IA</span>
 </h1>
@@ -556,7 +722,7 @@ st.markdown(
 <div style="display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; font-size:0.86rem; color:#334155; margin-top:8px;">
   <span>🔒 Seus currículos continuam privados</span>
   <span style="color:#C7D1DD;">•</span>
-  <span><strong style="color:#0251B0;">Triagem de recrutamento</strong> com critérios transparentes</span>
+  <span><strong style="color:#0251B0;">Aceita PDF, Word (.docx) e Texto</strong></span>
   <span style="color:#C7D1DD;">•</span>
   <span style="background:#D1FF42; color:#0251B0; font-weight:800; padding:2px 10px; border-radius:9999px;">★ Proteção LGPD ativa</span>
 </div>
@@ -564,36 +730,35 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if tem_resultado or st.session_state.get("cv_texto") or st.session_state.get("vaga_texto"):
-    col_esq_hero, col_btn_ex, col_btn_limpar, col_dir_hero = st.columns([0.9, 1.5, 1.1, 0.9])
-    with col_btn_ex:
-        st.button(
-            "Testar com currículo de exemplo →",
-            type="secondary",
-            use_container_width=True,
-            on_click=carregar_exemplo,
-        )
-    with col_btn_limpar:
-        st.button(
-            "Limpar campos",
-            type="secondary",
-            use_container_width=True,
-            on_click=limpar_analise,
-        )
-else:
-    col_esq_hero, col_centro_hero, col_dir_hero = st.columns([1.3, 1.8, 1.3])
-    with col_centro_hero:
-        st.button(
-            "Testar com currículo de exemplo →",
-            type="secondary",
-            use_container_width=True,
-            on_click=carregar_exemplo,
-        )
+# Seletor com 3 Exemplos por Área + Botões de Testar e Limpar
+col_esp_1, col_sel_area, col_btn_ex, col_btn_limpar, col_esp_2 = st.columns(
+    [0.4, 1.3, 1.4, 0.9, 0.4], vertical_alignment="bottom"
+)
+with col_sel_area:
+    st.selectbox(
+        "Escolha uma área para testar:",
+        options=list(EXEMPLOS.keys()),
+        key="area_exemplo",
+    )
+with col_btn_ex:
+    st.button(
+        "Testar com este exemplo →",
+        type="secondary",
+        use_container_width=True,
+        on_click=carregar_exemplo,
+    )
+with col_btn_limpar:
+    st.button(
+        "Limpar campos",
+        type="secondary",
+        use_container_width=True,
+        on_click=limpar_analise,
+    )
 
 # Faixa Visual Antes vs. Depois
 nota_exibida_hero = st.session_state["resultado"].nota_compatibilidade if tem_resultado else 87
 st.markdown(
-    f"""<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin: 16px 0 32px 0;">
+    f"""<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin: 18px 0 32px 0;">
 <div style="background:rgba(255,255,255,0.8); border:1.5px solid #C7D1DD; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px;">
   <div style="width:42px; height:42px; border-radius:9999px; border:3px solid #C7D1DD; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#64748B; flex-shrink:0;">38</div>
   <div>
@@ -626,7 +791,7 @@ st.markdown(
   <span class="js-highlighter">Mais entrevistas</span> em apenas 2 passos
 </h2>
 <p style="font-size:1rem; color:#475569; margin:6px 0 0 0;">
-  É simples como 1–2: envie seu currículo, cole a vaga e receba a revisão completa.
+  É simples como 1–2: envie seu currículo (PDF, Word ou texto), cole a vaga e receba a revisão completa.
 </p>
 </div>""",
     unsafe_allow_html=True,
@@ -635,7 +800,7 @@ st.markdown(
 label_expander_api = (
     "⚙️ Configuração da IA e Privacidade LGPD (✓ Chave Gemini ativa)"
     if chave_env_presente
-    else "🔑 Quer analisar seu próprio currículo? Configure sua chave gratuita do Gemini aqui (ou use o exemplo acima)"
+    else "🔑 Quer analisar seu próprio currículo? Configure sua chave gratuita do Gemini aqui (ou teste os 3 exemplos acima)"
 )
 with st.expander(label_expander_api, expanded=False):
     col_cfg_1, col_cfg_2, col_cfg_3 = st.columns([2, 1.2, 1.5], vertical_alignment="bottom")
@@ -657,8 +822,8 @@ with st.expander(label_expander_api, expanded=False):
 
 col_cv, col_vaga = st.columns(2, gap="medium")
 arquivo = None
-texto_pdf_extraido = ""
-erro_leitura_pdf = ""
+texto_arquivo_extraido = ""
+erro_leitura_arquivo = ""
 
 with col_cv:
     with st.container(border=True):
@@ -667,7 +832,7 @@ with col_cv:
 <span class="js-category-pill">1. Envie seu currículo</span>
 <h3 style="font-size:1.15rem; font-weight:800; color:#0F172A; margin:10px 0 2px 0;">Seu currículo atual</h3>
 <p style="font-size:0.85rem; color:#64748B; margin:0;">
-  Escolha entre enviar o arquivo PDF ou colar o texto diretamente.
+  Aceita arquivo PDF, Word (.docx), texto (.txt) ou colagem direta.
 </p>
 </div>""",
             unsafe_allow_html=True,
@@ -675,32 +840,32 @@ with col_cv:
 
         modo_cv = st.segmented_control(
             "Formato de entrada do currículo",
-            options=["Enviar PDF", "Colar texto"],
+            options=["Enviar arquivo", "Colar texto"],
             key="modo_entrada_cv",
             label_visibility="collapsed",
         )
 
-        if modo_cv == "Enviar PDF":
+        if modo_cv == "Enviar arquivo":
             arquivo = st.file_uploader(
-                "Selecione seu currículo em PDF (máx. 5 MB e 15 páginas)",
-                type=["pdf"],
-                help="PDFs escaneados como imagem não têm texto extraível; nesse caso, mude para 'Colar texto'.",
+                "Selecione seu currículo em PDF, Word (.docx) ou .txt (máx. 5 MB)",
+                type=["pdf", "docx", "txt"],
+                help="PDFs escaneados como imagem não têm texto extraível; nesse caso, use Word (.docx) ou mude para 'Colar texto'.",
             )
             if arquivo:
                 try:
-                    texto_pdf_extraido = extrair_texto_pdf(arquivo)
+                    texto_arquivo_extraido = extrair_texto_arquivo(arquivo)
                     st.markdown(
                         f"""<div style="margin-top:6px; padding:10px 14px; border-radius:14px; border:1.5px dashed #0251B0; background:#EDF2F7; text-align:center;">
 <div style="height:5px; width:100%; background:#0251B0; border-radius:9999px; margin-bottom:6px;" class="bar-animated"></div>
-<span style="font-size:0.82rem; font-weight:700; color:#0251B0;">✓ {html.escape(arquivo.name)} ({len(texto_pdf_extraido)} caracteres extraídos)</span>
+<span style="font-size:0.82rem; font-weight:700; color:#0251B0;">✓ {html.escape(arquivo.name)} ({len(texto_arquivo_extraido)} caracteres extraídos)</span>
 </div>""",
                         unsafe_allow_html=True,
                     )
-                    with st.expander("Conferir texto extraído do PDF"):
-                        st.text(texto_pdf_extraido[:1500] + ("..." if len(texto_pdf_extraido) > 1500 else ""))
+                    with st.expander("Conferir texto extraído do arquivo"):
+                        st.text(texto_arquivo_extraido[:1500] + ("..." if len(texto_arquivo_extraido) > 1500 else ""))
                 except PDFError as err:
-                    erro_leitura_pdf = str(err)
-                    st.error(erro_leitura_pdf)
+                    erro_leitura_arquivo = str(err)
+                    st.error(erro_leitura_arquivo)
         else:
             st.text_area(
                 "Texto do currículo",
@@ -709,7 +874,11 @@ with col_cv:
                 placeholder="Cole suas experiências profissionais, formação acadêmica e habilidades...",
             )
 
-        texto_cv_ativo = texto_pdf_extraido if (modo_cv == "Enviar PDF" and arquivo) else (st.session_state.get("cv_texto") or "")
+        texto_cv_ativo = (
+            texto_arquivo_extraido
+            if (modo_cv == "Enviar arquivo" and arquivo)
+            else (st.session_state.get("cv_texto") or "")
+        )
         qtd_cv = len(texto_cv_ativo.strip())
         cor_status_cv = "#0251B0" if qtd_cv >= 50 else "#64748B"
         icone_status_cv = "✓ Pronto" if qtd_cv >= 50 else "Mínimo: 50 caracteres"
@@ -753,8 +922,8 @@ st.write("")
 placeholder_feedback = st.empty()
 
 if st.button("Enviar currículo e analisar com IA →", type="primary", use_container_width=True):
-    if erro_leitura_pdf:
-        st.error(erro_leitura_pdf)
+    if erro_leitura_arquivo:
+        st.error(erro_leitura_arquivo)
     else:
         try:
             curriculo_bruto = texto_cv_ativo
@@ -767,17 +936,20 @@ if st.button("Enviar currículo e analisar com IA →", type="primary", use_cont
 
             hash_atual = gerar_hash_analise(curriculo_processado, vaga, modelo)
 
+            # Verifica se corresponde a algum dos 3 exemplos prontos quando não há chave configurada
+            exemplo_correspondente = None
+            for item_ex in EXEMPLOS.values():
+                if curriculo_bruto.strip() == item_ex["cv"].strip() and vaga.strip() == item_ex["vaga"].strip():
+                    exemplo_correspondente = item_ex["resultado"]
+                    break
+
             if (
                 st.session_state.get("ultimo_hash_analise") == hash_atual
                 and st.session_state.get("resultado") is not None
             ):
                 st.info("Exibindo análise já processada para este mesmo currículo e vaga.")
-            elif (
-                not (api_key or chave_env_presente)
-                and curriculo_bruto.strip() == EXEMPLO_CV.strip()
-                and vaga.strip() == EXEMPLO_VAGA.strip()
-            ):
-                st.session_state["resultado"] = RESULTADO_EXEMPLO
+            elif not (api_key or chave_env_presente) and exemplo_correspondente is not None:
+                st.session_state["resultado"] = exemplo_correspondente
                 st.session_state["ultimo_hash_analise"] = hash_atual
             else:
                 cliente = criar_cliente(api_key or None)
@@ -818,11 +990,12 @@ if r:
     with col_nav_res:
         st.markdown(
             f"""<div class="js-quick-nav" style="margin:6px 0;">
-<span style="font-size:0.84rem; font-weight:800; color:#0251B0; padding-left:6px;">Diagnóstico concluído ({r.nota_compatibilidade}/100):</span>
+<span style="font-size:0.84rem; font-weight:800; color:#0251B0; padding-left:6px;">Diagnóstico ({r.nota_compatibilidade}/100):</span>
 <div style="display:flex; gap:6px; flex-wrap:wrap;">
   <a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>
   <a href="#card-especialista" class="js-quick-link">2. Reescritas ({len(r.melhorias)})</a>
   <a href="#card-adaptacao" class="js-quick-link">3. Vaga x Currículo</a>
+  <a href="#card-checklist" class="js-quick-link">4. Revisão Final</a>
 </div>
 </div>""",
             unsafe_allow_html=True,
@@ -956,10 +1129,11 @@ if r:
     st.write("")
 
     # -------------------------------------------------------------------------
-    # CARTÃO 3: ADAPTAÇÃO
+    # CARTÃO 3: ADAPTAÇÃO + RESUMO + MENSAGEM PARA RECRUTADOR
     # -------------------------------------------------------------------------
     with st.container(border=True):
-        texto_vaga_atual = st.session_state.get("vaga_texto") or EXEMPLO_VAGA
+        vaga_padrao = EXEMPLOS[st.session_state.get("area_exemplo", "Tecnologia (Python)")]["vaga"]
+        texto_vaga_atual = st.session_state.get("vaga_texto") or vaga_padrao
         vaga_grifada_html = destacar_termos_no_texto(
             texto_vaga_atual[:750],
             r.palavras_chave_encontradas,
@@ -1044,12 +1218,54 @@ if r:
 </div>""",
             unsafe_allow_html=True,
         )
+
         st.write("")
-        st.markdown("**Resumo profissional pronto para copiar (1 clique no canto direito da caixa):**")
-        col_dl_1, col_dl_2 = st.columns([2.2, 1], vertical_alignment="center")
-        with col_dl_1:
+        col_resumo_box, col_msg_box = st.columns(2, gap="medium")
+        with col_resumo_box:
+            st.markdown("**Resumo profissional para o topo do currículo (copie em 1 clique):**")
             st.code(r.resumo_profissional_sugerido, language=None)
-        with col_dl_2:
+        with col_msg_box:
+            texto_mensagem = r.mensagem_recrutador or (
+                f"Olá! Me candidatei à vaga e gostaria de destacar minha experiência com "
+                f"{', '.join(r.palavras_chave_encontradas[:4])}. Fico à disposição para conversarmos!"
+            )
+            st.markdown("**Mensagem curta para enviar ao recrutador (LinkedIn / Candidatura):**")
+            st.code(texto_mensagem, language=None)
+
+    st.write("")
+
+    # -------------------------------------------------------------------------
+    # CARTÃO 4: CHECKLIST INTERATIVO DE REVISÃO ANTES DE ENVIAR
+    # -------------------------------------------------------------------------
+    with st.container(border=True):
+        st.markdown(
+            """<div id="card-checklist" style="padding: 8px 10px 4px 10px;">
+<span class="js-category-pill">Revisão Final</span>
+<h2 style="font-size:1.5rem; font-weight:800; color:#0F172A; margin:12px 0 4px 0; letter-spacing:-0.025em;">
+  Lista de verificação antes de enviar seu currículo
+</h2>
+<p style="font-size:0.92rem; color:#64748B; margin:0 0 12px 0;">
+  Marque cada etapa conforme atualiza seu arquivo para garantir que nada ficou para trás:
+</p>
+</div>""",
+            unsafe_allow_html=True,
+        )
+
+        chk_1 = st.checkbox("1. Substituí o resumo do topo do currículo pelo novo resumo direcionado à vaga")
+        chk_2 = st.checkbox("2. Incluí as palavras-chave ausentes que eu realmente domino nas minhas experiências")
+        chk_3 = st.checkbox("3. Troquei os marcadores entre [colchetes] das sugestões pelos meus números reais")
+        chk_4 = st.checkbox("4. Salvei o arquivo final em PDF com texto selecionável (não escaneado)")
+
+        concluidos = sum([chk_1, chk_2, chk_3, chk_4])
+        st.progress(concluidos / 4)
+
+        col_prog_txt, col_dl_fim = st.columns([2, 1], vertical_alignment="center")
+        with col_prog_txt:
+            if concluidos == 4:
+                st.success("Tudo pronto! Seu currículo está revisado e otimizado para enviar na candidatura.")
+            else:
+                st.caption(f"Progresso da sua revisão: {concluidos} de 4 etapas concluídas.")
+        with col_dl_fim:
             st.download_button(
                 "↓ Baixar currículo e análise (.md)",
                 resultado_para_markdown(r),
@@ -1058,3 +1274,39 @@ if r:
                 use_container_width=True,
                 key="dl_bottom",
             )
+
+st.write("")
+
+# -------------------------------------------------------------------------
+# SEÇÃO DE DÚVIDAS FREQUENTES (FAQ) NO RODAPÉ (ESTILO JOBSTEP)
+# -------------------------------------------------------------------------
+st.markdown(
+    """<div style="margin: 24px 0 12px 0;">
+<span class="js-category-pill">Dúvidas Frequentes</span>
+<h2 style="font-size:1.55rem; font-weight:800; color:#0F172A; margin:10px 0 4px 0; letter-spacing:-0.025em;">
+  Perguntas frequentes sobre a triagem de currículos
+</h2>
+</div>""",
+    unsafe_allow_html=True,
+)
+
+with st.expander("1. O que é a triagem automática de currículos (ATS) e como a nota é calculada?"):
+    st.write(
+        "Sistemas de rastreamento de candidatos (ATS) são plataformas usadas por empresas para filtrar currículos "
+        "antes da leitura humana. Aqui, a nota de 0 a 100 segue pesos fixos e transparentes: 50% para requisitos "
+        "obrigatórios atendidos, 20% para requisitos desejáveis, 20% para compatibilidade de senioridade e 10% para "
+        "clareza e estrutura do texto."
+    )
+
+with st.expander("2. Meus dados pessoais ou meu arquivo enviado ficam salvos no site?"):
+    st.write(
+        "Não. O arquivo enviado (PDF, Word .docx ou .txt) é lido apenas na memória durante a sua sessão. Além disso, "
+        "a proteção LGPD oculta automaticamente CPF, e-mail e telefone antes de enviar o texto para análise da IA."
+    )
+
+with st.expander("3. Devo adicionar todas as palavras-chave ausentes no meu currículo?"):
+    st.write(
+        "Adicione apenas as ferramentas, tecnologias ou competências com as quais você realmente já teve contato "
+        "(em trabalho, estágio, faculdade ou projetos práticos). A regra principal da ferramenta é nunca inventar "
+        "fatos: o objetivo é ajudar você a lembrar de termos importantes que esqueceu de citar."
+    )

@@ -1,5 +1,6 @@
 import io
 import json
+import zipfile
 
 import pytest
 
@@ -14,7 +15,7 @@ from src.analyzer import (
     resultado_para_markdown,
     traduzir_erro_api,
 )
-from src.pdf_utils import MAX_PDF_BYTES, PDFError, extrair_texto_pdf
+from src.pdf_utils import MAX_PDF_BYTES, PDFError, extrair_texto_arquivo, extrair_texto_docx, extrair_texto_pdf
 
 CV = "Maria Silva. Desenvolvedora Python com 2 anos de experiência em APIs REST e SQL. " * 2
 VAGA = "Vaga de Desenvolvedor Python Júnior. Requisitos: Python, Django, SQL e Git."
@@ -158,3 +159,25 @@ def test_hash_analise_e_deterministico():
     h2 = gerar_hash_analise(CV, VAGA, "gemini-2.5-flash")
     h3 = gerar_hash_analise(CV + "x", VAGA, "gemini-2.5-flash")
     assert h1 == h2 and h1 != h3
+
+
+def test_extrair_texto_docx_valido():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(
+            "word/document.xml",
+            '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            "<w:body><w:p><w:r><w:t>Curriculo em Word Python SQL</w:t></w:r></w:p></w:body></w:document>",
+        )
+    buf.seek(0)
+    buf.name = "curriculo.docx"
+    assert "Curriculo em Word Python SQL" in extrair_texto_docx(buf)
+    buf.seek(0)
+    assert "Curriculo em Word Python SQL" in extrair_texto_arquivo(buf)
+
+
+def test_markdown_inclui_mensagem_recrutador():
+    dados = {**RESPOSTA, "mensagem_recrutador": "Olá! Tenho experiência com Python e SQL."}
+    md = resultado_para_markdown(parse_resposta(json.dumps(dados)))
+    assert "Mensagem para o recrutador" in md and "Olá! Tenho experiência" in md
+

@@ -10,7 +10,7 @@ from src.prompts import PROMPT_USUARIO, SYSTEM_PROMPT
 
 DEFAULT_MODEL = "gemini-2.5-flash"
 MAX_CHARS = 15_000
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _MODELO_REGEX = re.compile(r"^[a-zA-Z0-9._/-]{3,64}$")
 
 _REGEX_CPF_FORMATADO = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
@@ -46,6 +46,10 @@ class ResultadoAnalise(BaseModel):
     melhorias: list[Melhoria]
     resumo_profissional_sugerido: str = Field(
         description="Resumo profissional de 3 a 4 linhas alinhado à vaga, usando só fatos do currículo"
+    )
+    mensagem_recrutador: str = Field(
+        default="",
+        description="Mensagem curta de 3 a 4 linhas para enviar ao recrutador no LinkedIn ou na candidatura, usando só fatos do currículo",
     )
 
     @field_validator("nota_compatibilidade")
@@ -184,4 +188,5 @@ def resultado_para_markdown(r: ResultadoAnalise) -> str:
         f"## Lacunas\n{lista(r.lacunas)}\n\n"
         f"## Melhorias sugeridas\n{melhorias or '- (nenhuma)'}\n\n"
         f"## Resumo profissional sugerido\n{r.resumo_profissional_sugerido}\n"
+        + (f"\n## Mensagem para o recrutador\n{r.mensagem_recrutador}\n" if r.mensagem_recrutador else "")
     )
