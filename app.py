@@ -725,97 +725,53 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# 2. Hero Centralizado
+# 2. Hero Enxuto e Direto (Sem excesso de elementos)
 st.markdown(
-    """<div style="text-align:center; padding: 6px 12px 14px 12px;">
-<h1 style="font-size:clamp(2.2rem, 4.5vw, 3.35rem); font-weight:800; color:#0F172A; letter-spacing:-0.035em; line-height:1.15; margin:0;">
+    """<div id="secao-analise" style="text-align:center; padding: 4px 12px 18px 12px;">
+<h1 style="font-size:clamp(2rem, 4vw, 3rem); font-weight:800; color:#0F172A; letter-spacing:-0.035em; line-height:1.15; margin:0;">
   Analise seu currículo <span class="js-highlighter">com IA</span>
 </h1>
-<p style="font-size:1.12rem; color:#334155; max-width:650px; margin:16px auto 12px auto; line-height:1.6; font-weight:400;">
-  Avalie seu currículo, reescreva e adapte a cada vaga — em minutos, não em horas.
+<p style="font-size:1.05rem; color:#475569; max-width:580px; margin:12px auto 0 auto; line-height:1.55;">
+  Compare seu currículo com a vaga, descubra palavras-chave ausentes e receba sugestões práticas de melhoria.
 </p>
-<div style="display:flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; font-size:0.86rem; color:#334155; margin-top:8px;">
-  <span>🔒 Seus currículos continuam privados</span>
-  <span style="color:#C7D1DD;">•</span>
-  <span><strong style="color:#0251B0;">Aceita PDF, Word (.docx) e Texto</strong></span>
-  <span style="color:#C7D1DD;">•</span>
-  <span style="background:#D1FF42; color:#0251B0; font-weight:800; padding:2px 10px; border-radius:9999px;">★ Proteção LGPD ativa</span>
-</div>
 </div>""",
     unsafe_allow_html=True,
 )
 
-# Seletor com 3 Exemplos por Área + Botões de Testar e Limpar
-col_esp_1, col_sel_area, col_btn_ex, col_btn_limpar, col_esp_2 = st.columns(
-    [0.4, 1.3, 1.4, 0.9, 0.4], vertical_alignment="bottom"
-)
+# Barra compacta única: Seletor de Exemplo + Botão de Carregar (+ Limpar apenas quando preenchido)
+tem_dados = bool(tem_resultado or st.session_state.get("cv_texto") or st.session_state.get("vaga_texto"))
+if tem_dados:
+    col_sel_area, col_btn_ex, col_btn_limpar = st.columns([2.2, 1.3, 0.9], vertical_alignment="bottom")
+else:
+    col_sel_area, col_btn_ex = st.columns([2.4, 1.4], vertical_alignment="bottom")
+    col_btn_limpar = None
+
 with col_sel_area:
     st.selectbox(
-        "Escolha uma área para testar:",
+        "Testar rápido com exemplo de área:",
         options=list(EXEMPLOS.keys()),
         key="area_exemplo",
     )
 with col_btn_ex:
     st.button(
-        "Testar com este exemplo →",
+        "Carregar exemplo →",
         type="secondary",
         use_container_width=True,
         on_click=carregar_exemplo,
     )
-with col_btn_limpar:
-    st.button(
-        "Limpar campos",
-        type="secondary",
-        use_container_width=True,
-        on_click=limpar_analise,
-    )
-
-# Faixa Visual Antes vs. Depois
-nota_exibida_hero = st.session_state["resultado"].nota_compatibilidade if tem_resultado else 87
-st.markdown(
-    f"""<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin: 18px 0 32px 0;">
-<div style="background:rgba(255,255,255,0.8); border:1.5px solid #C7D1DD; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px;">
-  <div style="width:42px; height:42px; border-radius:9999px; border:3px solid #C7D1DD; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#64748B; flex-shrink:0;">38</div>
-  <div>
-    <div style="font-size:0.8rem; font-weight:700; color:#334155;">Currículo genérico</div>
-    <div style="font-size:0.74rem; color:#64748B;">Sem palavras-chave da vaga</div>
-  </div>
-</div>
-<div style="background:rgba(255,255,255,0.8); border:1.5px solid #C7D1DD; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px;">
-  <div style="width:42px; height:42px; border-radius:9999px; border:3px solid #0251B0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; color:#0251B0; flex-shrink:0;">54</div>
-  <div>
-    <div style="font-size:0.8rem; font-weight:700; color:#334155;">Parcialmente alinhado</div>
-    <div style="font-size:0.74rem; color:#64748B;">Tópicos vagos sem métricas</div>
-  </div>
-</div>
-<div style="background:#FFFFFF; border:2px solid #0251B0; border-radius:18px; padding:14px 16px; display:flex; align-items:center; gap:12px; box-shadow:0 8px 20px -6px rgba(2,81,176,0.22);">
-  <div style="width:42px; height:42px; border-radius:9999px; background:#D1FF42; border:2.5px solid #0251B0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.88rem; color:#0251B0; flex-shrink:0;">{nota_exibida_hero}</div>
-  <div>
-    <div style="font-size:0.82rem; font-weight:800; color:#0F172A;">Otimizado para a vaga</div>
-    <div style="font-size:0.74rem; color:#0251B0; font-weight:700;">✓ Pronto para a triagem</div>
-  </div>
-</div>
-</div>""",
-    unsafe_allow_html=True,
-)
-
-# 3. Seção "Mais entrevistas em apenas 2 passos"
-st.markdown(
-    """<div id="secao-analise" style="margin: 8px 0 14px 0;">
-<h2 style="font-size:clamp(1.55rem, 3vw, 2.1rem); font-weight:800; color:#0F172A; letter-spacing:-0.03em; margin:0;">
-  <span class="js-highlighter">Mais entrevistas</span> em apenas 2 passos
-</h2>
-<p style="font-size:1rem; color:#475569; margin:6px 0 0 0;">
-  É simples como 1–2: envie seu currículo (PDF, Word ou texto), cole a vaga e receba a revisão completa.
-</p>
-</div>""",
-    unsafe_allow_html=True,
-)
+if col_btn_limpar is not None:
+    with col_btn_limpar:
+        st.button(
+            "Limpar",
+            type="secondary",
+            use_container_width=True,
+            on_click=limpar_analise,
+        )
 
 label_expander_api = (
     "⚙️ Configuração da IA e Privacidade LGPD (✓ Chave Gemini ativa)"
     if chave_env_presente
-    else "🔑 Quer analisar seu próprio currículo? Configure sua chave gratuita do Gemini aqui (ou teste os 3 exemplos acima)"
+    else "🔑 Configurar chave gratuita do Google Gemini (opcional para testar os exemplos)"
 )
 with st.expander(label_expander_api, expanded=False):
     col_cfg_1, col_cfg_2, col_cfg_3 = st.columns([2, 1.2, 1.5], vertical_alignment="bottom")
