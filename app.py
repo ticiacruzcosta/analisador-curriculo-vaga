@@ -425,14 +425,14 @@ st.markdown(
         display: none !important;
       }
       [data-testid="stFileUploaderDropzoneInstructions"] > div::before {
-        content: "Arraste e solte seu currículo aqui (PDF, Word .docx ou .txt)";
+        content: "Arraste e solte seu currículo aqui (PDF ou Word)";
         display: block;
         font-size: 0.88rem;
         font-weight: 600;
         color: var(--js-ink);
       }
       [data-testid="stFileUploaderDropzoneInstructions"] > div::after {
-        content: "Limite de 5 MB por arquivo • Formatos aceitos: PDF, DOCX e TXT";
+        content: "Formatos aceitos: PDF, Word e Texto (até 5 MB)";
         display: block;
         font-size: 0.76rem;
         color: var(--js-muted);
@@ -765,27 +765,21 @@ if col_btn_limpar is not None:
             on_click=limpar_analise,
         )
 
-label_expander_api = (
-    "Configurações da API Gemini e privacidade LGPD (chave ativa)"
-    if chave_env_presente
-    else "Configurar chave do Google Gemini (opcional para testar os exemplos)"
-)
-with st.expander(label_expander_api, expanded=False):
-    col_cfg_1, col_cfg_2, col_cfg_3 = st.columns([2, 1.2, 1.5], vertical_alignment="bottom")
+modelo = os.getenv("GEMINI_MODEL", DEFAULT_MODEL)
+with st.expander("Privacidade e chave de acesso (opcional)", expanded=False):
+    col_cfg_1, col_cfg_2 = st.columns([1.6, 1.4], vertical_alignment="bottom")
     with col_cfg_1:
         api_key = st.text_input(
-            "Chave da API Google Gemini",
+            "Chave de acesso pessoal (opcional para testar os exemplos)",
             type="password",
-            placeholder="Configurada via .env" if chave_env_presente else "Cole sua chave do Google AI Studio",
-            help="Sua chave fica apenas na memória desta sessão e nunca é salva em disco.",
+            placeholder="Acesso já ativo" if chave_env_presente else "Informe sua chave se quiser analisar textos próprios",
+            help="Usada apenas durante o seu acesso atual e nunca fica salva.",
         )
     with col_cfg_2:
-        modelo = st.text_input("Modelo Gemini", value=os.getenv("GEMINI_MODEL", DEFAULT_MODEL))
-    with col_cfg_3:
         mascarar_lgpd = st.checkbox(
-            "Ocultar CPF, e-mail e telefone (LGPD)",
+            "Ocultar meu CPF, e-mail e telefone durante a análise",
             value=True,
-            help="Substitui CPF, e-mail e telefone por marcadores antes de enviar o texto à API.",
+            help="Remove seus dados de contato automaticamente antes de analisar o currículo.",
         )
 
 col_cv, col_vaga = st.columns(2, gap="medium")
@@ -800,7 +794,7 @@ with col_cv:
 <span class="js-category-pill">1. Envie seu currículo</span>
 <h3 style="font-size:1.15rem; font-weight:800; color:#0F172A; margin:10px 0 2px 0;">Seu currículo atual</h3>
 <p style="font-size:0.85rem; color:#64748B; margin:0;">
-  Aceita arquivo PDF, Word (.docx), texto (.txt) ou colagem direta.
+  Envie seu arquivo em PDF ou Word, ou cole o texto diretamente.
 </p>
 </div>""",
             unsafe_allow_html=True,
@@ -815,9 +809,9 @@ with col_cv:
 
         if modo_cv == "Enviar arquivo":
             arquivo = st.file_uploader(
-                "Selecione seu currículo em PDF, Word (.docx) ou .txt (máx. 5 MB)",
+                "Selecione o arquivo do seu currículo",
                 type=["pdf", "docx", "txt"],
-                help="PDFs escaneados como imagem não têm texto extraível; nesse caso, use Word (.docx) ou mude para 'Colar texto'.",
+                help="Se o seu PDF for uma foto ou documento escaneado, prefira enviar em Word ou usar a opção 'Colar texto'.",
             )
             if arquivo:
                 try:
@@ -825,11 +819,11 @@ with col_cv:
                     st.markdown(
                         f"""<div style="margin-top:6px; padding:10px 14px; border-radius:14px; border:1.5px dashed #0251B0; background:#EDF2F7; text-align:center;">
 <div style="height:5px; width:100%; background:#0251B0; border-radius:9999px; margin-bottom:6px;" class="bar-animated"></div>
-<span style="font-size:0.82rem; font-weight:700; color:#0251B0;">✓ {html.escape(arquivo.name)} ({len(texto_arquivo_extraido)} caracteres extraídos)</span>
+<span style="font-size:0.82rem; font-weight:700; color:#0251B0;">✓ Arquivo carregado: {html.escape(arquivo.name)}</span>
 </div>""",
                         unsafe_allow_html=True,
                     )
-                    with st.expander("Conferir texto extraído do arquivo"):
+                    with st.expander("Ver texto lido do seu currículo"):
                         st.text(texto_arquivo_extraido[:1500] + ("..." if len(texto_arquivo_extraido) > 1500 else ""))
                 except PDFError as err:
                     erro_leitura_arquivo = str(err)
@@ -839,7 +833,7 @@ with col_cv:
                 "Texto do currículo",
                 height=210,
                 key="cv_texto",
-                placeholder="Cole suas experiências profissionais, formação acadêmica e habilidades...",
+                placeholder="Cole aqui suas experiências profissionais, cursos e habilidades...",
             )
 
         texto_cv_ativo = (
@@ -849,10 +843,10 @@ with col_cv:
         )
         qtd_cv = len(texto_cv_ativo.strip())
         cor_status_cv = "#0251B0" if qtd_cv >= 50 else "#64748B"
-        icone_status_cv = "✓ Pronto" if qtd_cv >= 50 else "Mínimo: 50 caracteres"
+        icone_status_cv = "✓ Currículo preenchido" if qtd_cv >= 50 else "Envie o arquivo ou cole o texto do seu currículo"
         st.markdown(
             f'<div style="font-size:0.78rem; color:{cor_status_cv}; font-weight:700; margin-top:4px;">'
-            f'{icone_status_cv} ({qtd_cv} / 15.000 caract.) · Proteção LGPD {"ativa" if mascarar_lgpd else "desativada"}'
+            f"{icone_status_cv}"
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -861,27 +855,27 @@ with col_vaga:
     with st.container(border=True):
         qtd_vaga = len((st.session_state.get("vaga_texto") or "").strip())
         cor_status_vaga = "#0251B0" if qtd_vaga >= 30 else "#64748B"
-        icone_status_vaga = "✓ Pronta" if qtd_vaga >= 30 else "Mínimo: 30 caracteres"
+        icone_status_vaga = "✓ Vaga preenchida" if qtd_vaga >= 30 else "Cole a descrição da vaga que você quer disputar"
 
         st.markdown(
             """<div style="margin-bottom:6px;">
-<span class="js-category-pill">2. Adaptação à vaga</span>
-<h3 style="font-size:1.15rem; font-weight:800; color:#0F172A; margin:10px 0 2px 0;">Anúncio da vaga</h3>
+<span class="js-category-pill">2. Sobre a vaga</span>
+<h3 style="font-size:1.15rem; font-weight:800; color:#0F172A; margin:10px 0 2px 0;">Descrição da vaga</h3>
 <p style="font-size:0.85rem; color:#64748B; margin:0;">
-  Cole os requisitos obrigatórios, desejáveis e responsabilidades da vaga.
+  Copie e cole o texto do anúncio da vaga (atividades e requisitos).
 </p>
 </div>""",
             unsafe_allow_html=True,
         )
         vaga = st.text_area(
-            "Descrição completa da vaga",
+            "Texto da vaga",
             height=242,
             key="vaga_texto",
             placeholder="Cole aqui o texto completo da vaga para comparar com seu currículo...",
         )
         st.markdown(
             f'<div style="font-size:0.78rem; color:{cor_status_vaga}; font-weight:700; margin-top:4px;">'
-            f"{icone_status_vaga} ({qtd_vaga} / 15.000 caract.)"
+            f"{icone_status_vaga}"
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -947,7 +941,7 @@ if r:
     if dados_lgpd:
         tipos_str = ", ".join(dados_lgpd)
         st.info(
-            f"Proteção LGPD: ocultamos automaticamente dados pessoais ({tipos_str}) antes de enviar o texto para análise."
+            f"Para sua privacidade, ocultamos automaticamente seus dados de contato ({tipos_str}) durante a análise."
         )
 
     abrangencia, estrutura, clareza = calcular_subnotas(r)
@@ -969,7 +963,7 @@ if r:
         )
     with col_dl_top:
         st.download_button(
-            "Baixar relatório (.md)",
+            "Baixar resultado da análise",
             resultado_para_markdown(r),
             file_name="analise-curriculo.md",
             mime="text/markdown",
@@ -1206,10 +1200,10 @@ if r:
             unsafe_allow_html=True,
         )
 
-        chk_1 = st.checkbox("1. Substituí o resumo do topo do currículo pelo novo resumo direcionado à vaga")
-        chk_2 = st.checkbox("2. Incluí as palavras-chave ausentes que eu realmente domino nas minhas experiências")
-        chk_3 = st.checkbox("3. Troquei os marcadores entre [colchetes] das sugestões pelos meus números reais")
-        chk_4 = st.checkbox("4. Salvei o arquivo final em PDF com texto selecionável (não escaneado)")
+        chk_1 = st.checkbox("1. Atualizei o resumo no início do meu currículo para combinar com a vaga")
+        chk_2 = st.checkbox("2. Incluí as habilidades pedidas na vaga que eu realmente conheço")
+        chk_3 = st.checkbox("3. Completei as sugestões de texto com os meus resultados reais")
+        chk_4 = st.checkbox("4. Salvei meu currículo final em PDF pronto para enviar")
 
         concluidos = sum([chk_1, chk_2, chk_3, chk_4])
         st.progress(concluidos / 4)
@@ -1222,7 +1216,7 @@ if r:
                 st.caption(f"Progresso da revisão: {concluidos} de 4 etapas concluídas.")
         with col_dl_fim:
             st.download_button(
-                "Baixar currículo e análise (.md)",
+                "Salvar análise completa",
                 resultado_para_markdown(r),
                 file_name="analise-curriculo.md",
                 mime="text/markdown",
@@ -1236,29 +1230,28 @@ st.markdown(
     """<div style="margin: 24px 0 12px 0;">
 <span class="js-category-pill">Dúvidas Frequentes</span>
 <h2 style="font-size:1.55rem; font-weight:800; color:#0F172A; margin:10px 0 4px 0; letter-spacing:-0.025em;">
-  Perguntas frequentes sobre a triagem de currículos
+  Dúvidas comuns sobre a análise de currículo
 </h2>
 </div>""",
     unsafe_allow_html=True,
 )
 
-with st.expander("1. O que é a triagem automática de currículos (ATS) e como a nota é calculada?"):
+with st.expander("1. Como as empresas avaliam currículos e como essa nota funciona?"):
     st.write(
-        "Sistemas de rastreamento de candidatos (ATS) são plataformas usadas por empresas para filtrar currículos "
-        "antes da leitura humana. Aqui, a nota de 0 a 100 segue pesos fixos: 50% para requisitos "
-        "obrigatórios atendidos, 20% para requisitos desejáveis, 20% para compatibilidade de senioridade e 10% para "
-        "clareza e estrutura do texto."
+        "Muitas empresas usam sites de recrutamento que buscam palavras específicas da vaga antes mesmo de o recrutador "
+        "abrir o currículo. Aqui, a nota de 0 a 100 mostra o quanto o seu texto atende aos requisitos principais da vaga (50%), "
+        "aos diferenciais pedidos (20%), ao tempo de experiência esperado (20%) e se as informações estão fáceis de ler (10%)."
     )
 
-with st.expander("2. Meus dados pessoais ou meu arquivo enviado ficam salvos no site?"):
+with st.expander("2. Meus dados pessoais ou meu currículo ficam salvos no site?"):
     st.write(
-        "Não. O arquivo enviado (PDF, Word .docx ou .txt) é lido apenas na memória durante a sua sessão. Além disso, "
-        "a proteção LGPD oculta automaticamente CPF, e-mail e telefone antes do envio do texto."
+        "Não. O arquivo enviado é lido apenas enquanto você está com a página aberta e não fica guardado no site. "
+        "Além disso, ocultamos automaticamente seu CPF, e-mail e telefone durante a análise."
     )
 
-with st.expander("3. Devo adicionar todas as palavras-chave ausentes no meu currículo?"):
+with st.expander("3. Devo colocar no currículo todas as palavras que faltaram?"):
     st.write(
-        "Adicione apenas as ferramentas, tecnologias ou competências com as quais você realmente já teve contato "
-        "(em trabalho, estágio, faculdade ou projetos práticos). A regra principal da ferramenta é nunca inventar "
-        "fatos: o objetivo é ajudar você a lembrar de termos importantes que esqueceu de citar."
+        "Coloque apenas as ferramentas, conhecimentos ou atividades com as quais você já teve contato "
+        "(no trabalho, estágio, faculdade ou cursos). O objetivo não é inventar experiências, e sim ajudar você "
+        "a lembrar de habilidades importantes que você tem mas esqueceu de escrever."
     )

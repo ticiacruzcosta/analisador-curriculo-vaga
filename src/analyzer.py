@@ -62,8 +62,8 @@ def criar_cliente(api_key: str | None = None) -> genai.Client:
     chave = (api_key or os.getenv("GEMINI_API_KEY") or "").strip()
     if not chave or chave == "cole_sua_chave_aqui":
         raise ConfigError(
-            "Chave da API não encontrada. Defina GEMINI_API_KEY no arquivo .env "
-            "ou informe na barra lateral."
+            "Para analisar um currículo próprio, informe sua chave de acesso em 'Privacidade e chave de acesso' "
+            "ou escolha um dos exemplos prontos acima para testar."
         )
     return genai.Client(api_key=chave)
 
