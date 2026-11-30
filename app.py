@@ -1,9 +1,16 @@
 import html
+import importlib
 import os
 import re
 
 import streamlit as st
 from dotenv import load_dotenv
+
+import src.analyzer as _mod_analyzer
+import src.pdf_utils as _mod_pdf_utils
+
+importlib.reload(_mod_pdf_utils)
+importlib.reload(_mod_analyzer)
 
 from src.analyzer import (
     DEFAULT_MODEL,
