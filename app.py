@@ -411,6 +411,9 @@ st.markdown(
       [data-testid="stFileUploaderDropzone"] button {
         font-size: 0 !important;
       }
+      [data-testid="stFileUploaderDropzone"] button span {
+        display: none !important;
+      }
       [data-testid="stFileUploaderDropzone"] button::after {
         content: "Procurar arquivo";
         font-size: 0.85rem !important;
