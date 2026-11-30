@@ -8,6 +8,7 @@ from src.analyzer import (
     AnaliseError,
     ConfigError,
     analisar,
+    analisar_local,
     gerar_hash_analise,
     mascarar_dados_sensiveis,
     montar_prompt,
@@ -180,4 +181,15 @@ def test_markdown_inclui_mensagem_recrutador():
     dados = {**RESPOSTA, "mensagem_recrutador": "Olá! Tenho experiência com Python e SQL."}
     md = resultado_para_markdown(parse_resposta(json.dumps(dados)))
     assert "Mensagem para o recrutador" in md and "Olá! Tenho experiência" in md
+
+
+def test_analisar_local_sem_cliente_funciona_offline():
+    r = analisar(CV, VAGA)
+    assert 0 <= r.nota_compatibilidade <= 100
+    assert "Python" in r.palavras_chave_encontradas
+    assert "SQL" in r.palavras_chave_encontradas
+    assert "Django" in r.palavras_chave_ausentes
+    assert len(r.melhorias) >= 1
+    assert r.mensagem_recrutador
+
 
