@@ -10,19 +10,19 @@ Aplicação web em Python e Streamlit que compara um currículo (PDF ou texto) c
 
 ## Funcionalidades
 
-- Leitura de currículo em **PDF**, **Word (`.docx`)**, **texto (`.txt`)** ou colagem direta (até 5 MB e 15 páginas).
-- **3 exemplos prontos por área** (*Tecnologia/Python*, *Design/Interfaces* e *Administrativo/Atendimento*) para testar sem precisar de chave de API.
-- Nota de aderência (0 a 100) baseada em 4 pesos fixos:
+- Leitura de currículo em PDF, Word (`.docx`), texto (`.txt`) ou colagem direta (até 5 MB e 15 páginas).
+- 3 exemplos prontos por área (*Tecnologia/Python*, *Design/Interfaces* e *Administrativo/Atendimento*) para testar na hora.
+- Nota de aderência (0 a 100) baseada em 4 critérios:
   - 50% requisitos obrigatórios
   - 20% requisitos desejáveis
   - 20% nível de senioridade
   - 10% estrutura e legibilidade ATS
-- Separação entre palavras-chave confirmadas no currículo e termos exigidos pela vaga que não aparecem no texto, com grifo direto no anúncio da vaga.
-- Até 5 sugestões de reescrita comparando o trecho atual com uma versão ajustada para a vaga, sem inventar dados ou métricas.
-- Geração de **resumo profissional** para o topo do currículo e **mensagem curta pronta para enviar ao recrutador** (LinkedIn / Candidatura).
-- **Lista de verificação (checklist) interativa** para acompanhar a revisão antes de enviar o currículo e seção de **Perguntas Frequentes (FAQ)**.
-- Mascaramento opcional (ativo por padrão) de CPF, e-mail e telefone antes do envio à API (LGPD).
-- Exportação da análise em Markdown (`.md`).
+- Separação entre palavras-chave encontradas no currículo e termos pedidos na vaga que não aparecem no texto, com destaque visual no anúncio.
+- Sugestões de reescrita comparando o trecho atual com uma versão ajustada para a vaga, sem inventar dados ou métricas.
+- Resumo profissional sugerido para o topo do currículo e mensagem curta pronta para enviar ao recrutador.
+- Lista de verificação para revisar o currículo antes do envio e seção de dúvidas frequentes.
+- Ocultação opcional (ativa por padrão) de CPF, e-mail e telefone antes do envio do texto (LGPD).
+- Download do resultado em Markdown (`.md`).
 
 ## Estrutura do projeto
 

@@ -702,14 +702,13 @@ st.markdown(
 chave_env_presente = bool(os.getenv("GEMINI_API_KEY"))
 tem_resultado = "resultado" in st.session_state
 
-# 1. Barra Flutuante em Pílula
 links_topo = (
     '<a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>'
-    '<a href="#card-especialista" class="js-quick-link">2. Reescritas IA</a>'
+    '<a href="#card-especialista" class="js-quick-link">2. Sugestões</a>'
     '<a href="#card-adaptacao" class="js-quick-link">3. Vaga x Currículo</a>'
-    '<a href="#card-checklist" class="js-quick-link">4. Revisão Final</a>'
+    '<a href="#card-checklist" class="js-quick-link">4. Revisão</a>'
     if tem_resultado
-    else '<span style="font-size:0.84rem; font-weight:700; color:#0251B0;">Triagem inteligente em 2 passos</span>'
+    else '<span style="font-size:0.84rem; font-weight:700; color:#0251B0;">Comparador de currículo e vaga</span>'
 )
 
 st.markdown(
@@ -725,20 +724,18 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# 2. Hero Enxuto e Direto (Sem excesso de elementos)
 st.markdown(
     """<div id="secao-analise" style="text-align:center; padding: 4px 12px 18px 12px;">
 <h1 style="font-size:clamp(2rem, 4vw, 3rem); font-weight:800; color:#0F172A; letter-spacing:-0.035em; line-height:1.15; margin:0;">
-  Analise seu currículo <span class="js-highlighter">com IA</span>
+  Compare seu currículo <span class="js-highlighter">com a vaga</span>
 </h1>
 <p style="font-size:1.05rem; color:#475569; max-width:580px; margin:12px auto 0 auto; line-height:1.55;">
-  Compare seu currículo com a vaga, descubra palavras-chave ausentes e receba sugestões práticas de melhoria.
+  Veja quais requisitos da vaga já aparecem no seu currículo, o que ficou de fora e como melhorar cada trecho.
 </p>
 </div>""",
     unsafe_allow_html=True,
 )
 
-# Barra compacta única: Seletor de Exemplo + Botão de Carregar (+ Limpar apenas quando preenchido)
 tem_dados = bool(tem_resultado or st.session_state.get("cv_texto") or st.session_state.get("vaga_texto"))
 if tem_dados:
     col_sel_area, col_btn_ex, col_btn_limpar = st.columns([2.2, 1.3, 0.9], vertical_alignment="bottom")
@@ -748,13 +745,13 @@ else:
 
 with col_sel_area:
     st.selectbox(
-        "Testar rápido com exemplo de área:",
+        "Testar com exemplo de área:",
         options=list(EXEMPLOS.keys()),
         key="area_exemplo",
     )
 with col_btn_ex:
     st.button(
-        "Carregar exemplo →",
+        "Carregar exemplo",
         type="secondary",
         use_container_width=True,
         on_click=carregar_exemplo,
@@ -769,9 +766,9 @@ if col_btn_limpar is not None:
         )
 
 label_expander_api = (
-    "⚙️ Configuração da IA e Privacidade LGPD (✓ Chave Gemini ativa)"
+    "Configurações da API Gemini e privacidade LGPD (chave ativa)"
     if chave_env_presente
-    else "🔑 Configurar chave gratuita do Google Gemini (opcional para testar os exemplos)"
+    else "Configurar chave do Google Gemini (opcional para testar os exemplos)"
 )
 with st.expander(label_expander_api, expanded=False):
     col_cfg_1, col_cfg_2, col_cfg_3 = st.columns([2, 1.2, 1.5], vertical_alignment="bottom")
@@ -884,7 +881,7 @@ with col_vaga:
         )
         st.markdown(
             f'<div style="font-size:0.78rem; color:{cor_status_vaga}; font-weight:700; margin-top:4px;">'
-            f"{icone_status_vaga} ({qtd_vaga} / 15.000 caract.) · A IA rastreia cada requisito do anúncio"
+            f"{icone_status_vaga} ({qtd_vaga} / 15.000 caract.)"
             f"</div>",
             unsafe_allow_html=True,
         )
@@ -892,7 +889,7 @@ with col_vaga:
 st.write("")
 placeholder_feedback = st.empty()
 
-if st.button("Enviar currículo e analisar com IA →", type="primary", use_container_width=True):
+if st.button("Analisar currículo", type="primary", use_container_width=True):
     if erro_leitura_arquivo:
         st.error(erro_leitura_arquivo)
     else:
@@ -907,7 +904,6 @@ if st.button("Enviar currículo e analisar com IA →", type="primary", use_cont
 
             hash_atual = gerar_hash_analise(curriculo_processado, vaga, modelo)
 
-            # Verifica se corresponde a algum dos 3 exemplos prontos quando não há chave configurada
             exemplo_correspondente = None
             for item_ex in EXEMPLOS.values():
                 if curriculo_bruto.strip() == item_ex["cv"].strip() and vaga.strip() == item_ex["vaga"].strip():
@@ -951,7 +947,7 @@ if r:
     if dados_lgpd:
         tipos_str = ", ".join(dados_lgpd)
         st.info(
-            f"Proteção LGPD: ocultamos automaticamente dados pessoais ({tipos_str}) antes de enviar o texto ao modelo."
+            f"Proteção LGPD: ocultamos automaticamente dados pessoais ({tipos_str}) antes de enviar o texto para análise."
         )
 
     abrangencia, estrutura, clareza = calcular_subnotas(r)
@@ -961,19 +957,19 @@ if r:
     with col_nav_res:
         st.markdown(
             f"""<div class="js-quick-nav" style="margin:6px 0;">
-<span style="font-size:0.84rem; font-weight:800; color:#0251B0; padding-left:6px;">Diagnóstico ({r.nota_compatibilidade}/100):</span>
+<span style="font-size:0.84rem; font-weight:800; color:#0251B0; padding-left:6px;">Resultado ({r.nota_compatibilidade}/100):</span>
 <div style="display:flex; gap:6px; flex-wrap:wrap;">
   <a href="#card-pontuacao" class="js-quick-link">1. Pontuação</a>
-  <a href="#card-especialista" class="js-quick-link">2. Reescritas ({len(r.melhorias)})</a>
+  <a href="#card-especialista" class="js-quick-link">2. Sugestões ({len(r.melhorias)})</a>
   <a href="#card-adaptacao" class="js-quick-link">3. Vaga x Currículo</a>
-  <a href="#card-checklist" class="js-quick-link">4. Revisão Final</a>
+  <a href="#card-checklist" class="js-quick-link">4. Revisão</a>
 </div>
 </div>""",
             unsafe_allow_html=True,
         )
     with col_dl_top:
         st.download_button(
-            "↓ Baixar relatório (.md)",
+            "Baixar relatório (.md)",
             resultado_para_markdown(r),
             file_name="analise-curriculo.md",
             mime="text/markdown",
@@ -981,9 +977,6 @@ if r:
             key="dl_top",
         )
 
-    # -------------------------------------------------------------------------
-    # CARTÃO 1: PONTUAÇÃO
-    # -------------------------------------------------------------------------
     with st.container(border=True):
         st.markdown(
             f"""<div id="card-pontuacao" style="padding: 8px 10px;">
@@ -993,9 +986,9 @@ if r:
 </h2>
 <div class="js-inner-elevated">
   <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
-    <span style="font-size:0.88rem; font-weight:700; color:#64748B;">Pontuação do currículo</span>
+    <span style="font-size:0.88rem; font-weight:700; color:#64748B;">Compatibilidade geral</span>
     <span style="background:#D1FF42; color:#0251B0; font-weight:800; font-size:0.78rem; padding:3px 12px; border-radius:9999px;">
-      ✓ {html.escape(faixa)}
+      {html.escape(faixa)}
     </span>
   </div>
   <div style="display:flex; align-items:center; gap:18px; margin-bottom:22px;">
@@ -1009,7 +1002,7 @@ if r:
     <div>
       <div style="font-size:1.25rem; font-weight:800; color:#0F172A;">{html.escape(faixa)}</div>
       <div style="font-size:0.92rem; color:#64748B; margin-top:2px;">
-        {len(r.palavras_chave_encontradas)} competências confirmadas · {len(r.palavras_chave_ausentes)} ausentes na triagem
+        {len(r.palavras_chave_encontradas)} competências encontradas · {len(r.palavras_chave_ausentes)} ausentes
       </div>
     </div>
   </div>
@@ -1025,7 +1018,7 @@ if r:
     </div>
     <div>
       <div style="display:flex; justify-content:space-between; color:#334155; font-weight:600; margin-bottom:6px;">
-        <span>Estrutura e leitura automática</span>
+        <span>Estrutura e leitura</span>
         <span style="color:#0251B0; font-weight:800;">{estrutura}%</span>
       </div>
       <div style="width:100%; height:7px; background:#EDF2F7; border-radius:9999px; overflow:hidden;">
@@ -1052,18 +1045,15 @@ if r:
 
     st.write("")
 
-    # -------------------------------------------------------------------------
-    # CARTÃO 2: ESPECIALISTA COM IA
-    # -------------------------------------------------------------------------
     with st.container(border=True):
         st.markdown(
             """<div id="card-especialista" style="padding: 8px 10px 0 10px;">
-<span class="js-category-pill">Especialista com IA</span>
+<span class="js-category-pill">Sugestões de reescrita</span>
 <h2 style="font-size:1.65rem; font-weight:800; color:#0F172A; margin:12px 0 6px 0; letter-spacing:-0.025em;">
-  Seu especialista pessoal de currículo com IA
+  Trechos do currículo que podem melhorar
 </h2>
 <p style="font-size:0.95rem; color:#64748B; margin:0 0 14px 0;">
-  Clique no ícone de copiar no canto direito de cada sugestão para colar diretamente no seu currículo.
+  Veja abaixo como reescrever pontos do seu currículo para destacar melhor sua experiência.
 </p>
 </div>""",
             unsafe_allow_html=True,
@@ -1077,31 +1067,28 @@ if r:
             st.markdown(
                 f"""<div class="js-inner-elevated" style="margin-bottom:10px; padding:18px 20px;">
 <div class="js-chat-row">
-  <div class="js-chat-avatar">IA</div>
+  <div class="js-chat-avatar">{n}</div>
   <div class="js-chat-bubble">
-    <strong>Tópico #{n} pode ser mais específico:</strong> "{html.escape(m.trecho_original)}"
+    <strong>Trecho atual:</strong> "{html.escape(m.trecho_original)}"
   </div>
 </div>
 <div class="js-chat-row" style="margin-bottom:4px;">
-  <div class="js-chat-avatar" style="background-color:#D1FF42; color:#0251B0;">✓</div>
+  <div class="js-chat-avatar" style="background-color:#D1FF42; color:#0251B0;">+</div>
   <div class="js-chat-bubble-highlight">
-    <strong style="color:#0251B0;">Sugestão otimizada para a vaga:</strong> {sugestao_grifada}
+    <strong style="color:#0251B0;">Sugestão para a vaga:</strong> {sugestao_grifada}
     <div style="font-size:0.78rem; color:#64748B; margin-top:6px;">
-      Por que funciona: {html.escape(m.motivo)}
+      Motivo: {html.escape(m.motivo)}
     </div>
   </div>
 </div>
 </div>""",
                 unsafe_allow_html=True,
             )
-            with st.expander(f"📋 Copiar texto limpo da Sugestão #{n}"):
+            with st.expander(f"Copiar texto da sugestão {n}"):
                 st.code(m.sugestao, language=None)
 
     st.write("")
 
-    # -------------------------------------------------------------------------
-    # CARTÃO 3: ADAPTAÇÃO + RESUMO + MENSAGEM PARA RECRUTADOR
-    # -------------------------------------------------------------------------
     with st.container(border=True):
         vaga_padrao = EXEMPLOS[st.session_state.get("area_exemplo", "Tecnologia (Python)")]["vaga"]
         texto_vaga_atual = st.session_state.get("vaga_texto") or vaga_padrao
@@ -1205,9 +1192,6 @@ if r:
 
     st.write("")
 
-    # -------------------------------------------------------------------------
-    # CARTÃO 4: CHECKLIST INTERATIVO DE REVISÃO ANTES DE ENVIAR
-    # -------------------------------------------------------------------------
     with st.container(border=True):
         st.markdown(
             """<div id="card-checklist" style="padding: 8px 10px 4px 10px;">
@@ -1216,7 +1200,7 @@ if r:
   Lista de verificação antes de enviar seu currículo
 </h2>
 <p style="font-size:0.92rem; color:#64748B; margin:0 0 12px 0;">
-  Marque cada etapa conforme atualiza seu arquivo para garantir que nada ficou para trás:
+  Marque cada etapa conforme atualiza seu arquivo:
 </p>
 </div>""",
             unsafe_allow_html=True,
@@ -1233,12 +1217,12 @@ if r:
         col_prog_txt, col_dl_fim = st.columns([2, 1], vertical_alignment="center")
         with col_prog_txt:
             if concluidos == 4:
-                st.success("Tudo pronto! Seu currículo está revisado e otimizado para enviar na candidatura.")
+                st.success("Tudo pronto! Seu currículo está revisado para enviar na candidatura.")
             else:
-                st.caption(f"Progresso da sua revisão: {concluidos} de 4 etapas concluídas.")
+                st.caption(f"Progresso da revisão: {concluidos} de 4 etapas concluídas.")
         with col_dl_fim:
             st.download_button(
-                "↓ Baixar currículo e análise (.md)",
+                "Baixar currículo e análise (.md)",
                 resultado_para_markdown(r),
                 file_name="analise-curriculo.md",
                 mime="text/markdown",
@@ -1248,9 +1232,6 @@ if r:
 
 st.write("")
 
-# -------------------------------------------------------------------------
-# SEÇÃO DE DÚVIDAS FREQUENTES (FAQ) NO RODAPÉ (ESTILO JOBSTEP)
-# -------------------------------------------------------------------------
 st.markdown(
     """<div style="margin: 24px 0 12px 0;">
 <span class="js-category-pill">Dúvidas Frequentes</span>
@@ -1264,7 +1245,7 @@ st.markdown(
 with st.expander("1. O que é a triagem automática de currículos (ATS) e como a nota é calculada?"):
     st.write(
         "Sistemas de rastreamento de candidatos (ATS) são plataformas usadas por empresas para filtrar currículos "
-        "antes da leitura humana. Aqui, a nota de 0 a 100 segue pesos fixos e transparentes: 50% para requisitos "
+        "antes da leitura humana. Aqui, a nota de 0 a 100 segue pesos fixos: 50% para requisitos "
         "obrigatórios atendidos, 20% para requisitos desejáveis, 20% para compatibilidade de senioridade e 10% para "
         "clareza e estrutura do texto."
     )
@@ -1272,7 +1253,7 @@ with st.expander("1. O que é a triagem automática de currículos (ATS) e como 
 with st.expander("2. Meus dados pessoais ou meu arquivo enviado ficam salvos no site?"):
     st.write(
         "Não. O arquivo enviado (PDF, Word .docx ou .txt) é lido apenas na memória durante a sua sessão. Além disso, "
-        "a proteção LGPD oculta automaticamente CPF, e-mail e telefone antes de enviar o texto para análise da IA."
+        "a proteção LGPD oculta automaticamente CPF, e-mail e telefone antes do envio do texto."
     )
 
 with st.expander("3. Devo adicionar todas as palavras-chave ausentes no meu currículo?"):
