@@ -180,4 +180,3 @@ def test_markdown_inclui_mensagem_recrutador():
     dados = {**RESPOSTA, "mensagem_recrutador": "Olá! Tenho experiência com Python e SQL."}
     md = resultado_para_markdown(parse_resposta(json.dumps(dados)))
     assert "Mensagem para o recrutador" in md and "Olá! Tenho experiência" in md
-
