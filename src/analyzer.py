@@ -1,12 +1,24 @@
 import hashlib
+import logging
 import os
 import re
+import time
+from collections import OrderedDict
+from collections.abc import Callable
 
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from src.prompts import PROMPT_USUARIO, SYSTEM_PROMPT
+from src.prompts import IDIOMAS, PROMPT_USUARIO, montar_system_prompt
+
+logger = logging.getLogger(__name__)
+
+MAX_TENTATIVAS = 3
+ESPERA_BASE_SEGUNDOS = 1.0
+CACHE_MAX_ITENS = 32
+_CACHE: OrderedDict[str, "ResultadoAnalise"] = OrderedDict()
+_MARCADORES_TRANSITORIOS = ("429", "500", "503", "504", "unavailable", "resource_exhausted", "timed out", "timeout")
 
 DEFAULT_MODEL = "gemini-2.5-flash"
 MAX_CHARS = 15_000
@@ -16,9 +28,7 @@ _MODELO_REGEX = re.compile(r"^[a-zA-Z0-9._/-]{3,64}$")
 _REGEX_CPF_FORMATADO = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
 _REGEX_CPF_ROTULADO = re.compile(r"(?i)(\bcpf\s*[:\-]?\s*)\d{11}\b")
 _REGEX_EMAIL = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-_REGEX_TELEFONE_BR = re.compile(
-    r"(?:(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)(?:9\s*)?\d{4}\s*[-.\s]\s*\d{4})\b"
-)
+_REGEX_TELEFONE_BR = re.compile(r"(?:(?:\+?55\s*)?(?:\(?\d{2}\)?\s*)(?:9\s*)?\d{4}\s*[-.\s]\s*\d{4})\b")
 
 
 class ConfigError(Exception):
@@ -49,7 +59,10 @@ class ResultadoAnalise(BaseModel):
     )
     mensagem_recrutador: str = Field(
         default="",
-        description="Mensagem curta de 3 a 4 linhas para enviar ao recrutador no LinkedIn ou na candidatura, usando só fatos do currículo",
+        description=(
+            "Mensagem curta de 3 a 4 linhas para enviar ao recrutador no LinkedIn ou na candidatura, "
+            "usando só fatos do currículo"
+        ),
     )
 
     @field_validator("nota_compatibilidade")
@@ -100,8 +113,10 @@ def montar_prompt(curriculo: str, vaga: str) -> str:
     return PROMPT_USUARIO.format(curriculo=cv_seguro, vaga=vaga_segura)
 
 
-def gerar_hash_analise(curriculo: str, vaga: str, modelo: str) -> str:
-    payload = f"{SCHEMA_VERSION}||{modelo.strip()}||{curriculo.strip()[:MAX_CHARS]}||{vaga.strip()[:MAX_CHARS]}"
+def gerar_hash_analise(curriculo: str, vaga: str, modelo: str, idioma: str = "pt") -> str:
+    payload = (
+        f"{SCHEMA_VERSION}||{modelo.strip()}||{idioma}||{curriculo.strip()[:MAX_CHARS]}||{vaga.strip()[:MAX_CHARS]}"
+    )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -110,11 +125,19 @@ def traduzir_erro_api(erro: Exception) -> str:
     baixo = bruto.lower()
 
     if "api_key_invalid" in baixo or "api key not valid" in baixo or "401" in baixo or "403" in baixo:
-        return "A chave da API Gemini informada é inválida ou não tem permissão. Verifique a chave na barra lateral ou no arquivo .env."
+        return (
+            "A chave da API Gemini informada é inválida ou não tem permissão. "
+            "Verifique a chave na barra lateral ou no arquivo .env."
+        )
     if "resource_exhausted" in baixo or "quota" in baixo or "429" in baixo:
-        return "Limite de requisições da API Gemini atingido (cota excedida). Aguarde alguns instantes e tente novamente."
+        return (
+            "Limite de requisições da API Gemini atingido (cota excedida). Aguarde alguns instantes e tente novamente."
+        )
     if "not_found" in baixo or "404" in baixo or "is not found for api version" in baixo:
-        return "O modelo configurado não foi encontrado na API do Gemini. Confira o nome do modelo na barra lateral (ex.: gemini-2.5-flash)."
+        return (
+            "O modelo configurado não foi encontrado na API do Gemini. "
+            "Confira o nome do modelo na barra lateral (ex.: gemini-2.5-flash)."
+        )
     if "timed out" in baixo or "timeout" in baixo or "connection" in baixo:
         return "Falha de conexão com a API do Gemini. Verifique sua internet e tente novamente."
 
@@ -129,36 +152,94 @@ def parse_resposta(texto: str) -> ResultadoAnalise:
     try:
         return ResultadoAnalise.model_validate_json(limpo)
     except (ValidationError, ValueError) as e:
-        raise AnaliseError(
-            "O modelo devolveu uma resposta fora do formato esperado. Tente novamente."
-        ) from e
+        raise AnaliseError("O modelo devolveu uma resposta fora do formato esperado. Tente novamente.") from e
 
 
-def analisar(curriculo: str, vaga: str, cliente, modelo: str | None = None) -> ResultadoAnalise:
+def limpar_cache() -> None:
+    _CACHE.clear()
+
+
+def erro_transitorio(erro: Exception) -> bool:
+    """Indica se vale a pena tentar de novo (limite de cota, indisponibilidade, timeout)."""
+    baixo = str(erro).lower()
+    return any(m in baixo for m in _MARCADORES_TRANSITORIOS)
+
+
+def _chamar_com_retry(chamada: Callable, dormir: Callable[[float], None] = time.sleep):
+    for tentativa in range(1, MAX_TENTATIVAS + 1):
+        try:
+            return chamada()
+        except Exception as e:
+            if tentativa == MAX_TENTATIVAS or not erro_transitorio(e):
+                raise
+            espera = ESPERA_BASE_SEGUNDOS * 2 ** (tentativa - 1)
+            logger.warning(
+                "Falha transitória na API (tentativa %d/%d); nova tentativa em %.1fs", tentativa, MAX_TENTATIVAS, espera
+            )
+            dormir(espera)
+
+
+def analisar(
+    curriculo: str,
+    vaga: str,
+    cliente,
+    modelo: str | None = None,
+    idioma: str = "pt",
+    usar_cache: bool = True,
+    dormir: Callable[[float], None] = time.sleep,
+) -> ResultadoAnalise:
     if len(curriculo.strip()) < 50:
         raise AnaliseError("O currículo está muito curto. Envie o PDF ou cole o texto completo.")
     if len(vaga.strip()) < 30:
         raise AnaliseError("A descrição da vaga está muito curta. Cole o texto completo da vaga.")
 
-    modelo_escolhido = (modelo or os.getenv("GEMINI_MODEL", DEFAULT_MODEL)).strip()
+    modelo_escolhido = (modelo or os.getenv("GEMINI_MODEL") or DEFAULT_MODEL).strip()
     if not _MODELO_REGEX.match(modelo_escolhido):
-        raise ConfigError("Nome de modelo inválido. Use apenas letras, números, pontos e hífens (ex.: gemini-2.5-flash).")
+        raise ConfigError(
+            "Nome de modelo inválido. Use apenas letras, números, pontos e hífens (ex.: gemini-2.5-flash)."
+        )
 
+    if idioma not in IDIOMAS:
+        raise ConfigError(f"Idioma não suportado: {idioma}. Use um destes: {', '.join(IDIOMAS)}.")
+
+    chave = gerar_hash_analise(curriculo, vaga, modelo_escolhido, idioma)
+    if usar_cache and chave in _CACHE:
+        _CACHE.move_to_end(chave)
+        logger.info("Análise servida do cache")
+        return _CACHE[chave]
+
+    inicio = time.perf_counter()
     try:
-        resposta = cliente.models.generate_content(
-            model=modelo_escolhido,
-            contents=montar_prompt(curriculo, vaga),
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                response_mime_type="application/json",
-                response_schema=ResultadoAnalise,
-                temperature=0.2,
+        resposta = _chamar_com_retry(
+            lambda: cliente.models.generate_content(
+                model=modelo_escolhido,
+                contents=montar_prompt(curriculo, vaga),
+                config=types.GenerateContentConfig(
+                    system_instruction=montar_system_prompt(idioma),
+                    response_mime_type="application/json",
+                    response_schema=ResultadoAnalise,
+                    temperature=0.2,
+                ),
             ),
+            dormir,
         )
     except Exception as e:
+        logger.error("Falha ao chamar o modelo %s: %s", modelo_escolhido, type(e).__name__)
         raise AnaliseError(traduzir_erro_api(e)) from e
 
-    return parse_resposta(resposta.text)
+    resultado = parse_resposta(resposta.text)
+    logger.info(
+        "Análise concluída em %.2fs (modelo=%s, nota=%d)",
+        time.perf_counter() - inicio,
+        modelo_escolhido,
+        resultado.nota_compatibilidade,
+    )
+
+    if usar_cache:
+        _CACHE[chave] = resultado
+        while len(_CACHE) > CACHE_MAX_ITENS:
+            _CACHE.popitem(last=False)
+    return resultado
 
 
 def faixa_nota(nota: int) -> str:
@@ -174,8 +255,7 @@ def resultado_para_markdown(r: ResultadoAnalise) -> str:
         return "\n".join(f"- {i}" for i in itens) or "- (nenhum)"
 
     melhorias = "\n\n".join(
-        f"**{n}. Trecho original:** {m.trecho_original}\n\n"
-        f"**Sugestão:** {m.sugestao}\n\n**Motivo:** {m.motivo}"
+        f"**{n}. Trecho original:** {m.trecho_original}\n\n**Sugestão:** {m.sugestao}\n\n**Motivo:** {m.motivo}"
         for n, m in enumerate(r.melhorias, 1)
     )
     return (

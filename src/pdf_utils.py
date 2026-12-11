@@ -1,5 +1,6 @@
 import xml.etree.ElementTree as ET
 import zipfile
+
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
@@ -45,10 +46,10 @@ def extrair_texto_pdf(arquivo) -> str:
         paginas = [(p.extract_text() or "") for p in leitor.pages]
     except PDFError:
         raise
-    except (PyPdfError, ValueError, OSError):
+    except (PyPdfError, ValueError, OSError) as err:
         raise PDFError(
             "Não foi possível processar este arquivo PDF. Verifique se o arquivo é válido ou cole o texto manualmente."
-        )
+        ) from err
 
     texto = "\n".join(paginas).strip()
     if not texto:
@@ -76,9 +77,7 @@ def extrair_texto_docx(arquivo) -> str:
             tag_limpa = elem.tag.split("}")[-1] if "}" in elem.tag else elem.tag
             if tag_limpa == "p":
                 trechos = [
-                    n.text
-                    for n in elem.iter()
-                    if (n.tag.split("}")[-1] if "}" in n.tag else n.tag) == "t" and n.text
+                    n.text for n in elem.iter() if (n.tag.split("}")[-1] if "}" in n.tag else n.tag) == "t" and n.text
                 ]
                 if trechos:
                     paragrafos.append("".join(trechos))
@@ -86,8 +85,8 @@ def extrair_texto_docx(arquivo) -> str:
         texto = "\n".join(paragrafos).strip()
     except PDFError:
         raise
-    except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError, OSError):
-        raise PDFError("Não foi possível ler o arquivo Word (.docx). Verifique o arquivo ou cole o texto.")
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, ValueError, OSError) as err:
+        raise PDFError("Não foi possível ler o arquivo Word (.docx). Verifique o arquivo ou cole o texto.") from err
 
     if not texto:
         raise PDFError("O arquivo Word (.docx) está vazio. Cole o texto do currículo manualmente.")
@@ -106,9 +105,13 @@ def extrair_texto_arquivo(arquivo) -> str:
             conteudo = arquivo.read()
             if hasattr(arquivo, "seek"):
                 arquivo.seek(0)
-            texto = conteudo.decode("utf-8", errors="replace").strip() if isinstance(conteudo, bytes) else str(conteudo).strip()
-        except OSError:
-            raise PDFError("Não foi possível ler o arquivo de texto (.txt).")
+            texto = (
+                conteudo.decode("utf-8", errors="replace").strip()
+                if isinstance(conteudo, bytes)
+                else str(conteudo).strip()
+            )
+        except OSError as err:
+            raise PDFError("Não foi possível ler o arquivo de texto (.txt).") from err
         if not texto:
             raise PDFError("O arquivo de texto (.txt) está vazio.")
         return texto
