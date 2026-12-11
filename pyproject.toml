@@ -1,0 +1,32 @@
+[project]
+name = "analisador-curriculo-vaga"
+version = "1.0.0"
+description = "Compara currículo e vaga com o Google Gemini e sugere melhorias para triagem ATS."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+# SIM117: no Streamlit, `with col, st.container():` avalia st.container() antes de entrar em col
+ignore = ["SIM117"]
+# E501: linhas longas de CSS/HTML em strings da interface
+per-file-ignores = { "src/ui/*" = ["E501"], "src/exemplos.py" = ["E501"], "app.py" = ["E501"] }
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true
+exclude = ["tests/", ".venv/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --cov=src --cov=api --cov-report=term-missing"
+
+[tool.coverage.run]
+omit = ["src/ui/*"]

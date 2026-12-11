@@ -6,3 +6,10 @@ __pycache__/
 .pytest_cache/
 # Currículos são dados pessoais: não suba os seus
 *.pdf
+
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+# Histórico local de análises
+data/
