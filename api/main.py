@@ -8,10 +8,13 @@ import threading
 import time
 import uuid
 from collections import defaultdict, deque
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.analyzer import (
@@ -23,10 +26,16 @@ from src.analyzer import (
     criar_cliente,
     mascarar_dados_sensiveis,
     obter_estatisticas_cache,
+    resultado_para_markdown,
 )
+from src.exemplos import EXEMPLOS
 from src.pdf_utils import MAX_PDF_BYTES, PDFError, extrair_texto_arquivo
 from src.prompts import IDIOMAS
 from src.ranking import ranking_vagas
+from src.relatorio_pdf import resultado_para_pdf
+from src.vaga_url import VagaURLError, buscar_texto_vaga
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 logger = logging.getLogger("api")
 
@@ -67,6 +76,14 @@ class ItemRankingAPI(BaseModel):
 class RespostaRanking(BaseModel):
     itens: list[ItemRankingAPI]
     dados_ocultados: list[str]
+
+
+class PedidoVagaURL(BaseModel):
+    url: str = Field(min_length=8, max_length=2_000)
+
+
+class RespostaVagaURL(BaseModel):
+    texto: str
 
 
 _RESPOSTAS_ERRO: dict[int | str, dict[str, Any]] = {
@@ -248,7 +265,61 @@ def ranking_v1(
     )
 
 
+@v1.get("/exemplos")
+def listar_exemplos_v1() -> dict[str, dict[str, Any]]:
+    """Retorna os exemplos prontos para testar a aplicação sem chave de API."""
+    return {
+        area: {
+            "cv": dados["cv"],
+            "vaga": dados["vaga"],
+            "resultado": dados["resultado"].model_dump(),
+        }
+        for area, dados in EXEMPLOS.items()
+    }
+
+
+@v1.post("/vaga-url", response_model=RespostaVagaURL, responses=_RESPOSTAS_ERRO)
+def importar_vaga_url_v1(pedido: PedidoVagaURL, request: Request) -> RespostaVagaURL:
+    _checar_limite(_obter_ip_cliente(request))
+    try:
+        texto = buscar_texto_vaga(pedido.url)
+    except VagaURLError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    return RespostaVagaURL(texto=texto)
+
+
+@v1.post("/exportar/pdf")
+def exportar_pdf_v1(resultado: ResultadoAnalise) -> Response:
+    pdf_bytes = resultado_para_pdf(resultado)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="analise-curriculo.pdf"'},
+    )
+
+
+@v1.post("/exportar/markdown")
+def exportar_markdown_v1(resultado: ResultadoAnalise) -> Response:
+    md_texto = resultado_para_markdown(resultado)
+    return Response(
+        content=md_texto.encode("utf-8"),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="analise-curriculo.md"'},
+    )
+
+
 app.include_router(v1)
+
+if WEB_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def pagina_inicial() -> Response:
+    index_html = WEB_DIR / "index.html"
+    if index_html.is_file():
+        return FileResponse(index_html)
+    return Response(content="API Analisador de Currículo x Vaga. Acesse /docs.", media_type="text/plain")
 
 
 @app.post("/analisar", response_model=RespostaAnalise, include_in_schema=False)

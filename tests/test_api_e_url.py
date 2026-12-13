@@ -198,3 +198,21 @@ def test_api_client_analisar_e_ranking():
     assert res.nota_compatibilidade == 72 and ocultados == ["CPF"]
     itens, ocultados_r = ranking_via_api("http://api:8000", CV, {"V1": VAGA}, sessao=_SessaoHTTP())
     assert len(itens) == 1 and itens[0].resultado is not None and ocultados_r == ["e-mail"]
+
+
+def test_frontend_e_endpoints_apoio(cliente_api, monkeypatch):
+    r_home = cliente_api.get("/")
+    assert r_home.status_code == 200 and "Analisador de Currículo" in r_home.text
+
+    r_ex = cliente_api.get("/api/v1/exemplos")
+    assert r_ex.status_code == 200 and "Tecnologia (Python)" in r_ex.json()
+
+    monkeypatch.setattr(api_main, "buscar_texto_vaga", lambda url: "Vaga Python FastAPI SQL " * 5)
+    r_url = cliente_api.post("/api/v1/vaga-url", json={"url": "https://exemplo.com/vaga"})
+    assert r_url.status_code == 200 and "FastAPI" in r_url.json()["texto"]
+
+    r_pdf = cliente_api.post("/api/v1/exportar/pdf", json=RESPOSTA)
+    assert r_pdf.status_code == 200 and r_pdf.content.startswith(b"%PDF")
+
+    r_md = cliente_api.post("/api/v1/exportar/markdown", json=RESPOSTA)
+    assert r_md.status_code == 200 and "72/100" in r_md.text

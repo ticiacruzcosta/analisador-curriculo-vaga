@@ -4,10 +4,10 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
 
-Aplicação web em Python e Streamlit (com API REST em FastAPI) que compara um currículo (PDF, Word ou texto) com a descrição de uma vaga usando a API do Google Gemini. O objetivo é ajudar a identificar palavras-chave ausentes, requisitos não comprovados e pontos do currículo que podem ser reescritos para melhorar a triagem em sistemas ATS.
+Aplicação web full-stack em Python (**FastAPI** + interface web HTML/CSS/JS servida no mesmo domínio, com alternativa opcional em Streamlit) que compara um currículo (PDF, Word ou texto) com a descrição de uma vaga usando a API do Google Gemini. O objetivo é ajudar a identificar palavras-chave ausentes, requisitos não comprovados e pontos do currículo que podem ser reescritos para melhorar a triagem em sistemas ATS.
 
-**Acesse a aplicação online (Streamlit):** [https://avaliador-cv-vaga.streamlit.app/](https://avaliador-cv-vaga.streamlit.app/)  
-**API REST interativa (Swagger / Render):** [https://analisador-curriculo-vaga-api.onrender.com/docs](https://analisador-curriculo-vaga-api.onrender.com/docs) *(plano gratuito pode levar ~30s para acordar no primeiro acesso)*
+**Acesse o site completo no Render (App + API):** [https://analisador-curriculo-vaga-api.onrender.com/](https://analisador-curriculo-vaga-api.onrender.com/) *(plano gratuito pode levar ~30s para acordar no primeiro acesso)*  
+**Documentação interativa da API (Swagger):** [https://analisador-curriculo-vaga-api.onrender.com/docs](https://analisador-curriculo-vaga-api.onrender.com/docs)
 
 ![Tela principal do Analisador de Currículo x Vaga](assets/tela-principal.png)
 
@@ -68,7 +68,8 @@ Veja os registros completos em [`docs/adr/`](docs/adr/):
 ## Estrutura do projeto
 
 ```text
-├── api/main.py              # API REST (FastAPI)
+├── api/main.py              # API REST v1 (FastAPI) + servidor da interface web
+├── web/                     # Interface web (HTML/CSS/JS) consumindo /api/v1/*
 ├── src/
 │   ├── analyzer.py          # Mascaramento LGPD, chamada ao Gemini (retry/cache) e validação Pydantic
 │   ├── pdf_utils.py         # Extração e validação de PDF/DOCX/TXT

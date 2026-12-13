@@ -1,4 +1,10 @@
-﻿-r requirements.txt
+﻿# Dependências apenas da API + Frontend Web (sem Streamlit/pandas — leve para Render/Docker)
+google-genai>=1.0
+pypdf>=4.0
+pydantic>=2.0
+python-dotenv>=1.0
+fpdf2>=2.8
+requests>=2.31
 fastapi>=0.115
 uvicorn[standard]>=0.30
 python-multipart>=0.0.9

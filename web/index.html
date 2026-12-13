@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analisador de Currículo x Vaga</title>
+  <meta name="description" content="Compare seu currículo com a descrição da vaga usando IA, com subnotas reais, proteção LGPD e sugestões práticas para triagem ATS." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="page-wrap">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">Analisador de Currículo</span>
+        <span class="brand-badge">v2.0</span>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost" href="/docs" target="_blank" rel="noopener noreferrer">API Docs</a>
+        <button id="btnTema" class="btn btn-ghost" type="button">Modo escuro</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h1>Compare seu currículo <span class="highlighter">com a vaga</span></h1>
+      <p>
+        Veja quais requisitos já aparecem no seu currículo, o que ficou de fora e como reescrever cada trecho para melhorar na triagem ATS.
+      </p>
+    </section>
+
+    <section class="examples-bar card-subtle">
+      <div class="examples-field">
+        <label for="selectExemplo">Testar sem chave de API com um exemplo pronto:</label>
+        <select id="selectExemplo" class="input"></select>
+      </div>
+      <div class="examples-actions">
+        <button id="btnCarregarExemplo" class="btn btn-secondary" type="button">Carregar exemplo</button>
+        <button id="btnLimpar" class="btn btn-ghost" type="button">Limpar</button>
+      </div>
+    </section>
+
+    <details class="accordion card-subtle">
+      <summary>Privacidade, idioma e chave de acesso (opcional)</summary>
+      <div class="accordion-body settings-grid">
+        <div>
+          <label for="inputApiKey">Chave da API Gemini (opcional para exemplos)</label>
+          <input id="inputApiKey" class="input" type="password" autocomplete="off"
+                 placeholder="Usada apenas nesta requisição e nunca salva no servidor" />
+        </div>
+        <div class="settings-col">
+          <label class="checkbox-row">
+            <input id="chkLgpd" type="checkbox" checked />
+            <span>Ocultar CPF, e-mail e telefone antes de analisar (LGPD)</span>
+          </label>
+          <div class="radio-group" role="radiogroup" aria-label="Idioma da análise">
+            <span class="field-label-inline">Idioma:</span>
+            <label><input type="radio" name="idioma" value="pt" checked /> Português</label>
+            <label><input type="radio" name="idioma" value="en" /> English</label>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <main class="input-grid">
+      <section class="card">
+        <span class="pill">1. Seu currículo</span>
+        <h2>Seu currículo atual</h2>
+        <p class="muted">Envie em PDF, Word (.docx) ou texto, ou cole diretamente abaixo.</p>
+
+        <div class="segmented" role="tablist">
+          <button id="tabArquivo" class="seg-btn active" type="button" role="tab" aria-selected="true">Enviar arquivo</button>
+          <button id="tabTexto" class="seg-btn" type="button" role="tab" aria-selected="false">Colar texto</button>
+        </div>
+
+        <div id="painelArquivo" class="dropzone" tabindex="0">
+          <input id="inputArquivo" type="file" accept=".pdf,.docx,.txt" hidden />
+          <div class="dropzone-icon">📄</div>
+          <div id="dropzoneTitulo" class="dropzone-title">Clique ou arraste seu currículo aqui</div>
+          <div id="dropzoneSub" class="dropzone-sub">PDF, DOCX ou TXT até 5 MB (máx. 15 páginas)</div>
+        </div>
+
+        <div id="painelTexto" class="hidden">
+          <textarea id="inputCvTexto" class="textarea" rows="10"
+                    placeholder="Cole aqui suas experiências profissionais, formação e habilidades..."></textarea>
+        </div>
+
+        <div class="card-footer">
+          <span id="statusCv" class="status-pill wait">● Aguardando currículo</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <span class="pill">2. Sobre a vaga</span>
+        <h2>Descrição da vaga</h2>
+        <p class="muted">Cole o anúncio completo (atividades e requisitos) ou importe por link público.</p>
+
+        <details class="inner-accordion">
+          <summary>Importar texto da vaga por link (opcional)</summary>
+          <div class="url-row">
+            <input id="inputVagaUrl" class="input" type="url" placeholder="https://..." />
+            <button id="btnImportarUrl" class="btn btn-secondary" type="button">Importar</button>
+          </div>
+          <p id="erroUrl" class="inline-error hidden"></p>
+        </details>
+
+        <textarea id="inputVagaTexto" class="textarea" rows="10"
+                  placeholder="Cole aqui a descrição completa da vaga para comparar com seu currículo..."></textarea>
+
+        <div class="card-footer">
+          <span id="statusVaga" class="status-pill wait">● Aguardando descrição da vaga</span>
+        </div>
+      </section>
+    </main>
+
+    <div class="cta-wrap">
+      <button id="btnAnalisar" class="btn btn-primary btn-lg" type="button">Analisar currículo</button>
+    </div>
+
+    <div id="alertaErro" class="alert alert-error hidden" role="alert"></div>
+    <div id="alertaLgpd" class="alert alert-info hidden" role="status"></div>
+
+    <section id="loadingBox" class="card hidden" aria-live="polite">
+      <div class="loading-title">Analisando seu currículo e comparando com a vaga...</div>
+      <div class="skeleton w-45"></div>
+      <div class="skeleton w-88"></div>
+      <div class="skeleton w-70"></div>
+    </section>
+
+    <section id="secaoResultado" class="hidden">
+      <div class="card">
+        <div class="result-header">
+          <div>
+            <span class="pill">Resultado</span>
+            <h2>Pontuação do currículo</h2>
+          </div>
+          <div class="result-downloads">
+            <button id="btnBaixarPdf" class="btn btn-secondary" type="button">Baixar PDF</button>
+            <button id="btnBaixarMd" class="btn btn-ghost" type="button">Baixar Markdown</button>
+          </div>
+        </div>
+
+        <div class="score-panel">
+          <div class="score-top">
+            <div class="ring-wrap">
+              <svg viewBox="0 0 36 36" class="ring-svg" aria-hidden="true">
+                <path class="ring-track" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <path id="ringProgress" class="ring-progress" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+              </svg>
+              <span id="notaValor" class="ring-value">0</span>
+            </div>
+            <div>
+              <div id="notaFaixa" class="score-label">—</div>
+              <div id="notaContagem" class="muted">—</div>
+            </div>
+          </div>
+
+          <div id="criteriosBarras" class="criteria-list"></div>
+          <p class="criteria-caption">
+            Nota geral calculada deterministicamente pela média ponderada dos 4 critérios retornados pelo modelo (50% obrigatórios, 20% desejáveis, 20% senioridade, 10% estrutura ATS).
+          </p>
+        </div>
+
+        <p id="resumoGeral" class="summary-text"></p>
+      </div>
+
+      <div class="tabs-bar" role="tablist">
+        <button class="tab-btn active" data-tab="comparativo" type="button">Vaga x Currículo</button>
+        <button class="tab-btn" data-tab="melhorias" type="button">Sugestões de escrita (<span id="countMelhorias">0</span>)</button>
+        <button class="tab-btn" data-tab="resumo" type="button">Resumo e mensagem</button>
+        <button class="tab-btn" data-tab="checklist" type="button">Checklist de revisão</button>
+      </div>
+
+      <div id="tab-comparativo" class="tab-panel card">
+        <div class="compare-grid">
+          <div class="subcard">
+            <div class="subcard-title">Anúncio da Vaga (termos destacados)</div>
+            <div id="vagaDestacada" class="vaga-scroll"></div>
+            <div class="chips-block">
+              <div class="chips-title warn">Termos que faltam no currículo (<span id="countAusentes">0</span>)</div>
+              <div id="chipsAusentes" class="chips"></div>
+            </div>
+          </div>
+          <div class="subcard">
+            <div class="subcard-title">Seu Perfil para a Vaga</div>
+            <div id="resumoDestacado" class="profile-summary"></div>
+            <div class="chips-block">
+              <div class="chips-title ok">Competências encontradas (<span id="countEncontradas">0</span>)</div>
+              <div id="chipsEncontradas" class="chips"></div>
+            </div>
+            <div class="lists-block">
+              <div class="chips-title ok">Pontos fortes confirmados</div>
+              <ul id="listaFortes" class="bullet-list"></ul>
+              <div class="chips-title warn">Pontos de atenção (lacunas)</div>
+              <ul id="listaLacunas" class="bullet-list"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-melhorias" class="tab-panel card hidden">
+        <div id="listaMelhorias" class="melhorias-list"></div>
+      </div>
+
+      <div id="tab-resumo" class="tab-panel card hidden">
+        <div class="copy-grid">
+          <div class="subcard">
+            <div class="copy-header">
+              <strong>Resumo profissional sugerido</strong>
+              <button id="btnCopiarResumo" class="btn btn-ghost btn-sm" type="button">Copiar</button>
+            </div>
+            <pre id="textoResumoSugerido" class="copy-box"></pre>
+          </div>
+          <div class="subcard">
+            <div class="copy-header">
+              <strong>Mensagem curta para o recrutador</strong>
+              <button id="btnCopiarMensagem" class="btn btn-ghost btn-sm" type="button">Copiar</button>
+            </div>
+            <pre id="textoMensagemRecrutador" class="copy-box"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-checklist" class="tab-panel card hidden">
+        <h3>Lista de verificação antes de enviar</h3>
+        <div class="checklist-items">
+          <label class="checkbox-row"><input type="checkbox" class="chk-revisao" /> <span>1. Atualizei o resumo no início do currículo para combinar com a vaga</span></label>
+          <label class="checkbox-row"><input type="checkbox" class="chk-revisao" /> <span>2. Incluí as habilidades pedidas na vaga que realmente conheço</span></label>
+          <label class="checkbox-row"><input type="checkbox" class="chk-revisao" /> <span>3. Completei as sugestões de texto com meus resultados reais</span></label>
+          <label class="checkbox-row"><input type="checkbox" class="chk-revisao" /> <span>4. Salvei meu currículo final em PDF pronto para enviar</span></label>
+        </div>
+        <div class="progress-track"><div id="checklistBarra" class="progress-fill"></div></div>
+        <p id="checklistTexto" class="muted">Progresso da revisão: 0 de 4 etapas concluídas.</p>
+      </div>
+    </section>
+
+    <details class="accordion card-subtle">
+      <summary>Comparar este currículo com várias vagas (ranking paralelo)</summary>
+      <div class="accordion-body">
+        <p class="muted">Cole de 2 a 3 vagas para comparar em paralelo usando o currículo acima (com proteção LGPD).</p>
+        <div class="ranking-inputs">
+          <textarea id="rankVaga1" class="textarea" rows="4" placeholder="Vaga 1 (cole título e requisitos)..."></textarea>
+          <textarea id="rankVaga2" class="textarea" rows="4" placeholder="Vaga 2 (cole título e requisitos)..."></textarea>
+          <textarea id="rankVaga3" class="textarea" rows="4" placeholder="Vaga 3 (opcional)..."></textarea>
+        </div>
+        <button id="btnRanking" class="btn btn-secondary" type="button">Gerar ranking</button>
+        <div id="erroRanking" class="inline-error hidden"></div>
+        <div id="resultadoRanking" class="ranking-table-wrap hidden"></div>
+      </div>
+    </details>
+
+    <details class="accordion card-subtle">
+      <summary>Histórico local de análises (<span id="countHistorico">0</span>)</summary>
+      <div class="accordion-body">
+        <p class="muted">Salvo apenas no seu navegador (nunca guarda o texto do currículo).</p>
+        <div id="historicoConteudo"></div>
+      </div>
+    </details>
+
+    <footer class="footer">
+      <span>Analisador de Currículo x Vaga · FastAPI + Google Gemini + Pydantic</span>
+      <div class="footer-links">
+        <a href="/docs" target="_blank" rel="noopener noreferrer">Swagger API</a>
+        <a href="/health" target="_blank" rel="noopener noreferrer">Healthcheck</a>
+        <a href="https://github.com/ticiacruzcosta/analisador-curriculo-vaga" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
