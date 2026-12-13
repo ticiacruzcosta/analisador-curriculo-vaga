@@ -6,7 +6,7 @@ import pandas as pd
 import streamlit as st
 
 from src.analyzer import ResultadoAnalise, faixa_nota, resultado_para_markdown
-from src.destaque import calcular_subnotas, destacar_termos_no_texto
+from src.destaque import destacar_termos_no_texto, obter_criterios_exibicao
 from src.exemplos import EXEMPLOS
 from src.relatorio_pdf import resultado_para_pdf
 
@@ -18,8 +18,20 @@ def renderizar_resultado(r: ResultadoAnalise, dados_lgpd: list[str]) -> None:
             f"Para sua privacidade, ocultamos automaticamente seus dados de contato ({tipos_str}) durante a análise."
         )
 
-    abrangencia, estrutura, clareza = calcular_subnotas(r)
+    criterios_exibicao = obter_criterios_exibicao(r)
     faixa = faixa_nota(r.nota_compatibilidade)
+    barras_criterios_html = "".join(
+        f"""<div>
+      <div style="display:flex; justify-content:space-between; color:var(--ui-text); font-weight:600; margin-bottom:6px;">
+        <span>{html.escape(nome)}</span>
+        <span style="color:var(--ui-amber); font-weight:800;">{valor}%</span>
+      </div>
+      <div style="width:100%; height:7px; background:var(--ui-ring-track); border-radius:9999px; overflow:hidden;">
+        <div class="bar-animated" style="width:{valor}%; height:100%; background:var(--ui-amber); border-radius:9999px; animation-delay:{idx * 80}ms;"></div>
+      </div>
+    </div>"""
+        for idx, (nome, valor) in enumerate(criterios_exibicao)
+    )
 
     with st.container(border=True):
         col_top_titulo, col_top_dl = st.columns([2.6, 1.2], vertical_alignment="center")
@@ -65,33 +77,7 @@ def renderizar_resultado(r: ResultadoAnalise, dados_lgpd: list[str]) -> None:
     </div>
   </div>
   <div style="display:flex; flex-direction:column; gap:14px; font-size:0.9rem;">
-    <div>
-      <div style="display:flex; justify-content:space-between; color:var(--ui-text); font-weight:600; margin-bottom:6px;">
-        <span>Abrangência de requisitos</span>
-        <span style="color:var(--ui-amber); font-weight:800;">{abrangencia}%</span>
-      </div>
-      <div style="width:100%; height:7px; background:var(--ui-ring-track); border-radius:9999px; overflow:hidden;">
-        <div class="bar-animated" style="width:{abrangencia}%; height:100%; background:var(--ui-amber); border-radius:9999px;"></div>
-      </div>
-    </div>
-    <div>
-      <div style="display:flex; justify-content:space-between; color:var(--ui-text); font-weight:600; margin-bottom:6px;">
-        <span>Estrutura e leitura</span>
-        <span style="color:var(--ui-amber); font-weight:800;">{estrutura}%</span>
-      </div>
-      <div style="width:100%; height:7px; background:var(--ui-ring-track); border-radius:9999px; overflow:hidden;">
-        <div class="bar-animated" style="width:{estrutura}%; height:100%; background:var(--ui-amber); border-radius:9999px; animation-delay:90ms;"></div>
-      </div>
-    </div>
-    <div>
-      <div style="display:flex; justify-content:space-between; color:var(--ui-text); font-weight:600; margin-bottom:6px;">
-        <span>Clareza e senioridade</span>
-        <span style="color:var(--ui-amber); font-weight:800;">{clareza}%</span>
-      </div>
-      <div style="width:100%; height:7px; background:var(--ui-ring-track); border-radius:9999px; overflow:hidden;">
-        <div class="bar-animated" style="width:{clareza}%; height:100%; background:var(--ui-amber); border-radius:9999px; animation-delay:180ms;"></div>
-      </div>
-    </div>
+    {barras_criterios_html}
   </div>
 </div>
 <p style="font-size:1.02rem; color:var(--ui-text); line-height:1.65; margin:18px 4px 4px 4px;">
@@ -124,25 +110,30 @@ def renderizar_resultado(r: ResultadoAnalise, dados_lgpd: list[str]) -> None:
                 horizontal=True,
             )
         with col_g2:
-            st.markdown("**Indicadores (0 a 100)**")
+            st.markdown("**Critérios da pontuação (0 a 100)**")
             st.bar_chart(
                 pd.DataFrame(
-                    {"Pontuação": [r.nota_compatibilidade, abrangencia, estrutura, clareza]},
-                    index=["Nota geral", "Abrangência", "Estrutura", "Clareza"],
+                    {"Pontuação": [r.nota_compatibilidade, *[v for _, v in criterios_exibicao]]},
+                    index=["Nota geral", *[n for n, _ in criterios_exibicao]],
                 ),
                 horizontal=True,
             )
-        st.caption(
-            "Os indicadores de abrangência, estrutura e clareza são estimativas derivadas da nota geral "
-            "e da proporção de palavras-chave; servem como referência visual, não como medições independentes."
-        )
+        if r.criterios is not None:
+            st.caption(
+                "A nota geral é calculada deterministicamente pela média ponderada dos 4 critérios retornados pelo modelo "
+                "(50% obrigatórios, 20% desejáveis, 20% senioridade e 10% estrutura ATS)."
+            )
+        else:
+            st.caption(
+                "Esta análise foi gerada em uma versão anterior sem subnotas individuais; os indicadores exibidos são estimativas."
+            )
 
     with aba_vaga:
         with st.container(border=True):
             vaga_padrao = EXEMPLOS[st.session_state.get("area_exemplo", "Tecnologia (Python)")]["vaga"]
             texto_vaga_atual = str(st.session_state.get("vaga_texto") or vaga_padrao)
             vaga_grifada_html = destacar_termos_no_texto(
-                texto_vaga_atual[:750],
+                texto_vaga_atual,
                 r.palavras_chave_encontradas,
                 r.palavras_chave_ausentes,
             )
@@ -174,7 +165,7 @@ def renderizar_resultado(r: ResultadoAnalise, dados_lgpd: list[str]) -> None:
     <div style="font-size:0.76rem; font-weight:800; letter-spacing:0.05em; text-transform:uppercase; color:var(--ui-amber); margin-bottom:12px;">
       Anúncio da Vaga
     </div>
-    <div style="font-size:0.89rem; color:var(--ui-text); line-height:1.7;">
+    <div style="font-size:0.89rem; color:var(--ui-text); line-height:1.7; max-height:360px; overflow-y:auto; padding-right:6px;">
       {vaga_grifada_html}
     </div>
     <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--ui-border);">

@@ -15,6 +15,7 @@ from src.analyzer import (
     gerar_hash_analise,
     mascarar_dados_sensiveis,
 )
+from src.api_client import analisar_via_api, obter_api_base_url
 from src.exemplos import EXEMPLOS
 from src.historico import historico_ativo, salvar_analise
 from src.pdf_utils import PDFError, extrair_texto_arquivo
@@ -318,7 +319,7 @@ if st.button("Analisar currículo", type="primary", use_container_width=True):
                 st.session_state["resultado"] = exemplo_correspondente
                 st.session_state["ultimo_hash_analise"] = hash_atual
             else:
-                cliente = criar_cliente(api_key or None)
+                api_base_url = obter_api_base_url()
                 placeholder_feedback.markdown(
                     """<div class="ui-inner-elevated" style="margin-top:16px;">
 <div style="font-size:0.92rem; font-weight:700; color:var(--ui-amber); margin-bottom:12px;">
@@ -330,7 +331,20 @@ if st.button("Analisar currículo", type="primary", use_container_width=True):
 </div>""",
                     unsafe_allow_html=True,
                 )
-                st.session_state["resultado"] = analisar(curriculo_processado, vaga, cliente, modelo, idioma=idioma)
+                if api_base_url:
+                    resultado_api, ocultados_api = analisar_via_api(
+                        api_base_url,
+                        curriculo_bruto,
+                        vaga,
+                        idioma=idioma,
+                        ocultar_dados_pessoais=mascarar_lgpd,
+                        api_key=api_key or None,
+                    )
+                    st.session_state["resultado"] = resultado_api
+                    st.session_state["dados_ocultados_lgpd"] = ocultados_api
+                else:
+                    cliente = criar_cliente(api_key or None)
+                    st.session_state["resultado"] = analisar(curriculo_processado, vaga, cliente, modelo, idioma=idioma)
                 if historico_ativo():
                     salvar_analise(st.session_state["resultado"], vaga.strip().splitlines()[0][:60])
                 st.session_state["ultimo_hash_analise"] = hash_atual
@@ -348,7 +362,7 @@ dados_lgpd = st.session_state.get("dados_ocultados_lgpd") or []
 if r:
     renderizar_resultado(r, dados_lgpd)
 
-renderizar_ranking(texto_cv_ativo, api_key, modelo, idioma)
+renderizar_ranking(texto_cv_ativo, api_key, modelo, idioma, mascarar_lgpd=mascarar_lgpd)
 if historico_ativo():
     renderizar_historico()
 
