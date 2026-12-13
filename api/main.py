@@ -268,14 +268,15 @@ def ranking_v1(
 @v1.get("/exemplos")
 def listar_exemplos_v1() -> dict[str, dict[str, Any]]:
     """Retorna os exemplos prontos para testar a aplicação sem chave de API."""
-    return {
-        area: {
+    saida: dict[str, dict[str, Any]] = {}
+    for area, dados in EXEMPLOS.items():
+        resultado = dados["resultado"]
+        saida[area] = {
             "cv": dados["cv"],
             "vaga": dados["vaga"],
-            "resultado": dados["resultado"].model_dump(),
+            "resultado": resultado.model_dump() if isinstance(resultado, ResultadoAnalise) else resultado,
         }
-        for area, dados in EXEMPLOS.items()
-    }
+    return saida
 
 
 @v1.post("/vaga-url", response_model=RespostaVagaURL, responses=_RESPOSTAS_ERRO)
