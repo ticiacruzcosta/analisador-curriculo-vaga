@@ -189,3 +189,26 @@ def test_ranking_ordena_por_nota_e_tolera_falhas():
     itens = ranking_vagas(CV, vagas, ClientePorVaga(), "m-teste")
     assert [i.rotulo for i in itens] == ["otima", "baixa", "falha"]
     assert itens[-1].resultado is None and itens[-1].erro
+
+
+def test_criterios_reais_calculam_nota_ponderada_deterministica():
+    from src.analyzer import CriteriosNota, RespostaLLM, obter_estatisticas_cache
+    from src.destaque import obter_criterios_exibicao
+
+    criterios = CriteriosNota(
+        requisitos_obrigatorios=80,  # 40
+        requisitos_desejaveis=50,  # 10
+        senioridade=100,  # 20
+        estrutura_ats=100,  # 10  => total 80
+    )
+
+    class ProvedorCustom:
+        def gerar_json(self, *, modelo, prompt_usuario, system_prompt, schema):
+            payload = {**RESPOSTA, "nota_compatibilidade": 12, "criterios": criterios.model_dump()}
+            return RespostaLLM(texto=json.dumps(payload), tokens_entrada=120, tokens_saida=80)
+
+    r = analisar(CV, VAGA, ProvedorCustom(), modelo="custom-1")
+    assert r.nota_compatibilidade == 80
+    assert len(obter_criterios_exibicao(r)) == 4
+    stats = obter_estatisticas_cache()
+    assert stats["misses"] >= 1 and stats["itens"] >= 1

@@ -128,3 +128,73 @@ def test_rate_limit(cliente_api):
     for _ in range(api_main.LIMITE_REQUISICOES):
         assert cliente_api.post("/analisar", json={"curriculo": CV, "vaga": VAGA}).status_code == 200
     assert cliente_api.post("/analisar", json={"curriculo": CV, "vaga": VAGA}).status_code == 429
+
+
+def test_api_v1_analisar_e_request_id(cliente_api):
+    r = cliente_api.post(
+        "/api/v1/analisar",
+        json={"curriculo": CV, "vaga": VAGA},
+        headers={"X-Request-ID": "req-teste-123"},
+    )
+    assert r.status_code == 200
+    assert r.headers["X-Request-ID"] == "req-teste-123"
+
+
+def test_api_v1_analisar_arquivo_txt(cliente_api):
+    r = cliente_api.post(
+        "/api/v1/analisar/arquivo",
+        files={"arquivo": ("cv.txt", CV.encode("utf-8"), "text/plain")},
+        data={"vaga": VAGA, "idioma": "pt"},
+    )
+    assert r.status_code == 200
+    assert r.json()["resultado"]["nota_compatibilidade"] == 72
+
+
+def test_api_v1_ranking_e_lgpd(cliente_api):
+    cv_pii = CV + " CPF 123.456.789-00"
+    r = cliente_api.post(
+        "/api/v1/ranking",
+        json={"curriculo": cv_pii, "vagas": {"Vaga 1": VAGA, "Vaga 2": VAGA + " Pleno"}},
+    )
+    assert r.status_code == 200
+    corpo = r.json()
+    assert len(corpo["itens"]) == 2
+    assert "CPF" in corpo["dados_ocultados"]
+
+
+def test_vaga_url_bloqueia_content_type_binario(dns_publico):
+    resp = _Resp(b"%PDF-1.4 ...")
+    resp.headers = {"Content-Type": "application/pdf"}
+    with pytest.raises(VagaURLError, match="texto/HTML"):
+        buscar_texto_vaga("https://x.com/vaga.pdf", _Sessao(resp))
+
+
+def test_api_client_analisar_e_ranking():
+    from src.api_client import analisar_via_api, ranking_via_api
+
+    class _RespHTTP:
+        def __init__(self, status_code: int, payload: dict):
+            self.status_code = status_code
+            self.ok = 200 <= status_code < 300
+            self._payload = payload
+            self.text = json.dumps(payload)
+
+        def json(self):
+            return self._payload
+
+    class _SessaoHTTP:
+        def post(self, url, **_):
+            if url.endswith("/ranking"):
+                return _RespHTTP(
+                    200,
+                    {
+                        "itens": [{"rotulo": "V1", "resultado": RESPOSTA, "erro": ""}],
+                        "dados_ocultados": ["e-mail"],
+                    },
+                )
+            return _RespHTTP(200, {"resultado": RESPOSTA, "dados_ocultados": ["CPF"]})
+
+    res, ocultados = analisar_via_api("http://api:8000", CV, VAGA, sessao=_SessaoHTTP())
+    assert res.nota_compatibilidade == 72 and ocultados == ["CPF"]
+    itens, ocultados_r = ranking_via_api("http://api:8000", CV, {"V1": VAGA}, sessao=_SessaoHTTP())
+    assert len(itens) == 1 and itens[0].resultado is not None and ocultados_r == ["e-mail"]
