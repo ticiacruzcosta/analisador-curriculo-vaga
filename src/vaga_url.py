@@ -59,7 +59,7 @@ def validar_url(url: str) -> str:
         raise VagaURLError("Não foi possível resolver o endereço informado.") from e
     for endereco in enderecos:
         ip = ipaddress.ip_address(endereco)
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast:
+        if not ip.is_global:
             raise VagaURLError("Esse endereço não é permitido. Use o link público da vaga.")
     return analisada.geturl()
 
@@ -78,6 +78,9 @@ def buscar_texto_vaga(url: str, sessao: requests.Session | None = None) -> str:
         if resposta.is_redirect:
             raise VagaURLError("A página redireciona para outro endereço. Cole o link final da vaga.")
         resposta.raise_for_status()
+        content_type = (getattr(resposta, "headers", None) or {}).get("Content-Type", "").lower()
+        if content_type and not any(t in content_type for t in ("text/html", "text/plain", "application/xhtml")):
+            raise VagaURLError("O link informado não aponta para uma página de texto/HTML. Cole o texto da vaga.")
         bruto = b""
         for pedaco in resposta.iter_content(chunk_size=65_536):
             bruto += pedaco

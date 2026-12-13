@@ -6,6 +6,7 @@ from pypdf.errors import PyPdfError
 
 MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_PDF_PAGES = 15
+MAX_DOCX_XML_BYTES = 10 * 1024 * 1024
 
 
 class PDFError(Exception):
@@ -69,6 +70,9 @@ def extrair_texto_docx(arquivo) -> str:
         with zipfile.ZipFile(arquivo) as docx_zip:
             if "word/document.xml" not in docx_zip.namelist():
                 raise PDFError("O arquivo .docx enviado não contém um documento de texto válido.")
+            info_xml = docx_zip.getinfo("word/document.xml")
+            if info_xml.file_size > MAX_DOCX_XML_BYTES:
+                raise PDFError("O conteúdo interno do arquivo Word (.docx) excede o limite de segurança.")
             xml_bytes = docx_zip.read("word/document.xml")
 
         raiz = ET.fromstring(xml_bytes)
