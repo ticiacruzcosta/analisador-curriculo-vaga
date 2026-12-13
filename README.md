@@ -6,7 +6,8 @@
 
 Aplicação web em Python e Streamlit (com API REST em FastAPI) que compara um currículo (PDF, Word ou texto) com a descrição de uma vaga usando a API do Google Gemini. O objetivo é ajudar a identificar palavras-chave ausentes, requisitos não comprovados e pontos do currículo que podem ser reescritos para melhorar a triagem em sistemas ATS.
 
-**Acesse a aplicação online:** [https://avaliador-cv-vaga.streamlit.app/](https://avaliador-cv-vaga.streamlit.app/)
+**Acesse a aplicação online (Streamlit):** [https://avaliador-cv-vaga.streamlit.app/](https://avaliador-cv-vaga.streamlit.app/)  
+**API REST interativa (Swagger / Render):** [https://analisador-curriculo-vaga-api.onrender.com/docs](https://analisador-curriculo-vaga-api.onrender.com/docs) *(plano gratuito pode levar ~30s para acordar no primeiro acesso)*
 
 ![Tela principal do Analisador de Currículo x Vaga](assets/tela-principal.png)
 
