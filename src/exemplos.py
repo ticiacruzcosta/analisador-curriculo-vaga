@@ -1,6 +1,6 @@
 """Exemplos prontos (currículo, vaga e resultado) para testar sem chave de API."""
 
-from src.analyzer import Melhoria, ResultadoAnalise
+from src.analyzer import CriteriosNota, Melhoria, ResultadoAnalise
 
 EXEMPLOS = {
     "Tecnologia (Python)": {
@@ -33,6 +33,12 @@ EXEMPLOS = {
         ),
         "resultado": ResultadoAnalise(
             nota_compatibilidade=87,
+            criterios=CriteriosNota(
+                requisitos_obrigatorios=84,
+                requisitos_desejaveis=85,
+                senioridade=92,
+                estrutura_ats=92,
+            ),
             resumo=(
                 "O currículo comprova experiência prática nos requisitos principais de Python, APIs REST, SQL (PostgreSQL) e Git, "
                 "além do diferencial desejável em Figma e construção de interfaces. A principal lacuna técnica está na ausência de "
@@ -126,6 +132,12 @@ EXEMPLOS = {
         ),
         "resultado": ResultadoAnalise(
             nota_compatibilidade=84,
+            criterios=CriteriosNota(
+                requisitos_obrigatorios=80,
+                requisitos_desejaveis=85,
+                senioridade=90,
+                estrutura_ats=90,
+            ),
             resumo=(
                 "O currículo apresenta ótimo alinhamento com Figma, prototipação e pesquisa com usuários. "
                 "Para aumentar a nota na triagem, é importante explicitar a manutenção de Sistemas de Design, "
@@ -207,6 +219,12 @@ EXEMPLOS = {
         ),
         "resultado": ResultadoAnalise(
             nota_compatibilidade=89,
+            criterios=CriteriosNota(
+                requisitos_obrigatorios=88,
+                requisitos_desejaveis=85,
+                senioridade=95,
+                estrutura_ats=90,
+            ),
             resumo=(
                 "Excelente compatibilidade com a vaga: o currículo comprova experiência direta em emissão de notas fiscais, "
                 "contas a pagar, Excel e atendimento ao cliente. Falta apenas especificar qual sistema ERP utilizava no dia a dia."

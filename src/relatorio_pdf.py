@@ -46,6 +46,17 @@ def resultado_para_pdf(r: ResultadoAnalise) -> bytes:
     )
     paragrafo(r.resumo)
 
+    if r.criterios is not None:
+        titulo("Critérios da nota")
+        lista(
+            [
+                f"Requisitos obrigatórios (50%): {r.criterios.requisitos_obrigatorios}/100",
+                f"Requisitos desejáveis (20%): {r.criterios.requisitos_desejaveis}/100",
+                f"Senioridade e experiência (20%): {r.criterios.senioridade}/100",
+                f"Estrutura e legibilidade ATS (10%): {r.criterios.estrutura_ats}/100",
+            ]
+        )
+
     titulo("Pontos fortes")
     lista(r.pontos_fortes)
     titulo("Palavras-chave encontradas")

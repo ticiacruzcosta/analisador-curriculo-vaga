@@ -2,13 +2,16 @@ import hashlib
 import logging
 import os
 import re
+import threading
 import time
 from collections import OrderedDict
 from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any, Protocol, runtime_checkable
 
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 
 from src.prompts import IDIOMAS, PROMPT_USUARIO, montar_system_prompt
 
@@ -17,12 +20,15 @@ logger = logging.getLogger(__name__)
 MAX_TENTATIVAS = 3
 ESPERA_BASE_SEGUNDOS = 1.0
 CACHE_MAX_ITENS = 32
-_CACHE: OrderedDict[str, "ResultadoAnalise"] = OrderedDict()
+CACHE_TTL_SEGUNDOS = 3600.0
+_CACHE_LOCK = threading.Lock()
+_CACHE: OrderedDict[str, tuple[float, "ResultadoAnalise"]] = OrderedDict()
+_CACHE_STATS: dict[str, int] = {"hits": 0, "misses": 0}
 _MARCADORES_TRANSITORIOS = ("429", "500", "503", "504", "unavailable", "resource_exhausted", "timed out", "timeout")
 
 DEFAULT_MODEL = "gemini-2.5-flash"
 MAX_CHARS = 15_000
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 _MODELO_REGEX = re.compile(r"^[a-zA-Z0-9._/-]{3,64}$")
 
 _REGEX_CPF_FORMATADO = re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
@@ -39,6 +45,78 @@ class AnaliseError(Exception):
     pass
 
 
+@dataclass(frozen=True)
+class RespostaLLM:
+    texto: str
+    tokens_entrada: int | None = None
+    tokens_saida: int | None = None
+
+
+@runtime_checkable
+class ProvedorLLM(Protocol):
+    """Contrato desacoplado para provedores de modelo de linguagem (DIP)."""
+
+    def gerar_json(
+        self,
+        *,
+        modelo: str,
+        prompt_usuario: str,
+        system_prompt: str,
+        schema: type[BaseModel],
+    ) -> RespostaLLM: ...
+
+
+class GeminiProvider:
+    """Adaptador do SDK Google GenAI para o contrato ProvedorLLM."""
+
+    def __init__(self, cliente: Any) -> None:
+        self._cliente = cliente
+
+    def gerar_json(
+        self,
+        *,
+        modelo: str,
+        prompt_usuario: str,
+        system_prompt: str,
+        schema: type[BaseModel],
+    ) -> RespostaLLM:
+        resposta = self._cliente.models.generate_content(
+            model=modelo,
+            contents=prompt_usuario,
+            config=types.GenerateContentConfig(
+                system_instruction=system_prompt,
+                response_mime_type="application/json",
+                response_schema=schema,
+                temperature=0.2,
+            ),
+        )
+        uso = getattr(resposta, "usage_metadata", None)
+        tokens_in = getattr(uso, "prompt_token_count", None) if uso is not None else None
+        tokens_out = getattr(uso, "candidates_token_count", None) if uso is not None else None
+        return RespostaLLM(texto=resposta.text or "", tokens_entrada=tokens_in, tokens_saida=tokens_out)
+
+
+class CriteriosNota(BaseModel):
+    requisitos_obrigatorios: int = Field(description="Nota de 0 a 100 para requisitos obrigatórios (peso 50%)")
+    requisitos_desejaveis: int = Field(description="Nota de 0 a 100 para requisitos desejáveis (peso 20%)")
+    senioridade: int = Field(description="Nota de 0 a 100 para senioridade e experiência (peso 20%)")
+    estrutura_ats: int = Field(description="Nota de 0 a 100 para clareza e legibilidade ATS (peso 10%)")
+
+    @field_validator("requisitos_obrigatorios", "requisitos_desejaveis", "senioridade", "estrutura_ats")
+    @classmethod
+    def limitar_criterio(cls, v: int) -> int:
+        return max(0, min(100, v))
+
+    def calcular_nota_ponderada(self) -> int:
+        nota = (
+            self.requisitos_obrigatorios * 0.50
+            + self.requisitos_desejaveis * 0.20
+            + self.senioridade * 0.20
+            + self.estrutura_ats * 0.10
+        )
+        return max(0, min(100, round(nota)))
+
+
 class Melhoria(BaseModel):
     trecho_original: str = Field(description="Trecho do currículo que pode melhorar")
     sugestao: str = Field(description="Reescrita sugerida, sem inventar fatos")
@@ -48,6 +126,10 @@ class Melhoria(BaseModel):
 class ResultadoAnalise(BaseModel):
     schema_version: int = Field(default=SCHEMA_VERSION)
     nota_compatibilidade: int = Field(description="Nota de 0 a 100")
+    criterios: CriteriosNota | None = Field(
+        default=None,
+        description="Subnotas reais de 0 a 100 para requisitos obrigatórios, desejáveis, senioridade e estrutura ATS",
+    )
     resumo: str = Field(description="Avaliação geral em 2 a 3 frases")
     pontos_fortes: list[str]
     palavras_chave_encontradas: list[str]
@@ -70,6 +152,12 @@ class ResultadoAnalise(BaseModel):
     def limitar_nota(cls, v: int) -> int:
         return max(0, min(100, v))
 
+    @model_validator(mode="after")
+    def sincronizar_nota_com_criterios(self) -> "ResultadoAnalise":
+        if self.criterios is not None:
+            self.nota_compatibilidade = self.criterios.calcular_nota_ponderada()
+        return self
+
 
 def criar_cliente(api_key: str | None = None) -> genai.Client:
     chave = (api_key or os.getenv("GEMINI_API_KEY") or "").strip()
@@ -79,6 +167,16 @@ def criar_cliente(api_key: str | None = None) -> genai.Client:
             "ou escolha um dos exemplos prontos acima para testar."
         )
     return genai.Client(api_key=chave)
+
+
+def criar_provedor(api_key: str | None = None) -> GeminiProvider:
+    return GeminiProvider(criar_cliente(api_key))
+
+
+def _normalizar_provedor(cliente: ProvedorLLM | Any) -> ProvedorLLM:
+    if isinstance(cliente, ProvedorLLM):
+        return cliente
+    return GeminiProvider(cliente)
 
 
 def mascarar_dados_sensiveis(texto: str) -> tuple[str, list[str]]:
@@ -156,7 +254,19 @@ def parse_resposta(texto: str) -> ResultadoAnalise:
 
 
 def limpar_cache() -> None:
-    _CACHE.clear()
+    with _CACHE_LOCK:
+        _CACHE.clear()
+        _CACHE_STATS["hits"] = 0
+        _CACHE_STATS["misses"] = 0
+
+
+def obter_estatisticas_cache() -> dict[str, int]:
+    with _CACHE_LOCK:
+        return {
+            "hits": _CACHE_STATS["hits"],
+            "misses": _CACHE_STATS["misses"],
+            "itens": len(_CACHE),
+        }
 
 
 def erro_transitorio(erro: Exception) -> bool:
@@ -165,7 +275,7 @@ def erro_transitorio(erro: Exception) -> bool:
     return any(m in baixo for m in _MARCADORES_TRANSITORIOS)
 
 
-def _chamar_com_retry(chamada: Callable, dormir: Callable[[float], None] = time.sleep):
+def _chamar_com_retry(chamada: Callable[[], RespostaLLM], dormir: Callable[[float], None] = time.sleep) -> RespostaLLM:
     for tentativa in range(1, MAX_TENTATIVAS + 1):
         try:
             return chamada()
@@ -177,12 +287,13 @@ def _chamar_com_retry(chamada: Callable, dormir: Callable[[float], None] = time.
                 "Falha transitória na API (tentativa %d/%d); nova tentativa em %.1fs", tentativa, MAX_TENTATIVAS, espera
             )
             dormir(espera)
+    raise AssertionError("unreachable")  # pragma: no cover
 
 
 def analisar(
     curriculo: str,
     vaga: str,
-    cliente,
+    cliente: ProvedorLLM | Any,
     modelo: str | None = None,
     idioma: str = "pt",
     usar_cache: bool = True,
@@ -203,23 +314,29 @@ def analisar(
         raise ConfigError(f"Idioma não suportado: {idioma}. Use um destes: {', '.join(IDIOMAS)}.")
 
     chave = gerar_hash_analise(curriculo, vaga, modelo_escolhido, idioma)
-    if usar_cache and chave in _CACHE:
-        _CACHE.move_to_end(chave)
-        logger.info("Análise servida do cache")
-        return _CACHE[chave]
+    agora = time.monotonic()
+    if usar_cache:
+        with _CACHE_LOCK:
+            entrada = _CACHE.get(chave)
+            if entrada is not None:
+                expira_em, resultado_cache = entrada
+                if agora < expira_em:
+                    _CACHE.move_to_end(chave)
+                    _CACHE_STATS["hits"] += 1
+                    logger.info("Análise servida do cache")
+                    return resultado_cache
+                _CACHE.pop(chave, None)
+            _CACHE_STATS["misses"] += 1
 
+    provedor = _normalizar_provedor(cliente)
     inicio = time.perf_counter()
     try:
         resposta = _chamar_com_retry(
-            lambda: cliente.models.generate_content(
-                model=modelo_escolhido,
-                contents=montar_prompt(curriculo, vaga),
-                config=types.GenerateContentConfig(
-                    system_instruction=montar_system_prompt(idioma),
-                    response_mime_type="application/json",
-                    response_schema=ResultadoAnalise,
-                    temperature=0.2,
-                ),
+            lambda: provedor.gerar_json(
+                modelo=modelo_escolhido,
+                prompt_usuario=montar_prompt(curriculo, vaga),
+                system_prompt=montar_system_prompt(idioma),
+                schema=ResultadoAnalise,
             ),
             dormir,
         )
@@ -227,18 +344,22 @@ def analisar(
         logger.error("Falha ao chamar o modelo %s: %s", modelo_escolhido, type(e).__name__)
         raise AnaliseError(traduzir_erro_api(e)) from e
 
-    resultado = parse_resposta(resposta.text)
+    resultado = parse_resposta(resposta.texto)
     logger.info(
-        "Análise concluída em %.2fs (modelo=%s, nota=%d)",
+        "Análise concluída em %.2fs (modelo=%s, nota=%d, tokens_in=%s, tokens_out=%s)",
         time.perf_counter() - inicio,
         modelo_escolhido,
         resultado.nota_compatibilidade,
+        resposta.tokens_entrada,
+        resposta.tokens_saida,
     )
 
     if usar_cache:
-        _CACHE[chave] = resultado
-        while len(_CACHE) > CACHE_MAX_ITENS:
-            _CACHE.popitem(last=False)
+        with _CACHE_LOCK:
+            _CACHE[chave] = (time.monotonic() + CACHE_TTL_SEGUNDOS, resultado)
+            _CACHE.move_to_end(chave)
+            while len(_CACHE) > CACHE_MAX_ITENS:
+                _CACHE.popitem(last=False)
     return resultado
 
 
@@ -251,17 +372,27 @@ def faixa_nota(nota: int) -> str:
 
 
 def resultado_para_markdown(r: ResultadoAnalise) -> str:
-    def lista(itens):
+    def lista(itens: list[str]) -> str:
         return "\n".join(f"- {i}" for i in itens) or "- (nenhum)"
 
     melhorias = "\n\n".join(
         f"**{n}. Trecho original:** {m.trecho_original}\n\n**Sugestão:** {m.sugestao}\n\n**Motivo:** {m.motivo}"
         for n, m in enumerate(r.melhorias, 1)
     )
+    bloco_criterios = ""
+    if r.criterios is not None:
+        bloco_criterios = (
+            "## Critérios da nota\n"
+            f"- Requisitos obrigatórios (50%): {r.criterios.requisitos_obrigatorios}/100\n"
+            f"- Requisitos desejáveis (20%): {r.criterios.requisitos_desejaveis}/100\n"
+            f"- Senioridade (20%): {r.criterios.senioridade}/100\n"
+            f"- Estrutura e legibilidade ATS (10%): {r.criterios.estrutura_ats}/100\n\n"
+        )
     return (
         f"# Análise de currículo x vaga\n\n"
         f"**Nota:** {r.nota_compatibilidade}/100 ({faixa_nota(r.nota_compatibilidade)})\n\n"
         f"{r.resumo}\n\n"
+        f"{bloco_criterios}"
         f"## Pontos fortes\n{lista(r.pontos_fortes)}\n\n"
         f"## Palavras-chave encontradas\n{lista(r.palavras_chave_encontradas)}\n\n"
         f"## Palavras-chave ausentes\n{lista(r.palavras_chave_ausentes)}\n\n"

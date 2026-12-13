@@ -44,7 +44,30 @@ def _registrar_token(mapa: dict[str, str], marcador_base: str, classe: str, text
     return chave
 
 
+def obter_criterios_exibicao(r: ResultadoAnalise) -> list[tuple[str, int]]:
+    """Retorna os 4 critérios da nota para exibição (reais do modelo ou fallback legado)."""
+    if r.criterios is not None:
+        return [
+            ("Requisitos obrigatórios (50%)", r.criterios.requisitos_obrigatorios),
+            ("Requisitos desejáveis (20%)", r.criterios.requisitos_desejaveis),
+            ("Senioridade e experiência (20%)", r.criterios.senioridade),
+            ("Estrutura e leitura ATS (10%)", r.criterios.estrutura_ats),
+        ]
+    abrangencia, estrutura, clareza = calcular_subnotas(r)
+    return [
+        ("Abrangência de requisitos", abrangencia),
+        ("Estrutura e leitura", estrutura),
+        ("Clareza e senioridade", clareza),
+    ]
+
+
 def calcular_subnotas(r: ResultadoAnalise) -> tuple[int, int, int]:
+    if r.criterios is not None:
+        return (
+            r.criterios.requisitos_obrigatorios,
+            r.criterios.estrutura_ats,
+            r.criterios.senioridade,
+        )
     total_kw = max(1, len(r.palavras_chave_encontradas) + len(r.palavras_chave_ausentes))
     taxa_kw = len(r.palavras_chave_encontradas) / total_kw
     base = r.nota_compatibilidade
