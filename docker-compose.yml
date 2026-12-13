@@ -6,6 +6,9 @@ services:
     env_file: .env
     environment:
       HISTORICO_LOCAL: "1"
+      API_BASE_URL: "http://api:8000"
+    depends_on:
+      - api
     volumes:
       - dados:/app/data
 
