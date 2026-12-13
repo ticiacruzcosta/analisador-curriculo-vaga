@@ -16,17 +16,18 @@ Aplicação web em Python e Streamlit (com API REST em FastAPI) que compara um c
 
 - Leitura de currículo em PDF, Word (`.docx`), texto (`.txt`) ou colagem direta (até 5 MB e 15 páginas).
 - 3 exemplos prontos por área (*Tecnologia/Python*, *Design/Interfaces* e *Administrativo/Atendimento*) para testar sem chave de API.
-- Nota de aderência (0 a 100) baseada em 4 critérios: 50% requisitos obrigatórios, 20% desejáveis, 20% senioridade e 10% estrutura/legibilidade ATS.
-- Separação entre palavras-chave encontradas e ausentes, com destaque visual no anúncio.
+- Nota de aderência (0 a 100) calculada deterministicamente a partir de **4 critérios reais** retornados pelo modelo: 50% requisitos obrigatórios, 20% desejáveis, 20% senioridade e 10% estrutura/legibilidade ATS.
+- Separação entre palavras-chave encontradas e ausentes, com destaque visual no anúncio completo (com rolagem).
 - Sugestões de reescrita sem inventar dados, resumo profissional e mensagem pronta para o recrutador.
 - **Análise em português ou inglês.**
-- **Importação do texto da vaga por link**, com bloqueio de endereços internos (proteção contra SSRF).
-- **Comparação com até 3 vagas**, com ranking por nota.
-- **Gráficos** de palavras-chave e indicadores.
+- **Importação do texto da vaga por link**, com bloqueio de endereços não globais (proteção contra SSRF) e validação de `Content-Type`.
+- **Comparação concorrente com até 3 vagas** (`ThreadPoolExecutor`), com ranking por nota e mascaramento LGPD.
+- **Gráficos** de palavras-chave e dos 4 critérios reais da pontuação.
 - **Exportação em PDF** e em Markdown.
-- **Histórico local de análises** (SQLite) com evolução da nota; é opcional (`HISTORICO_LOCAL=1`) porque em servidor compartilhado seria visível a todos.
-- Ocultação opcional (ativa por padrão) de CPF, e-mail e telefone antes do envio do texto (LGPD).
-- **API REST** (`POST /analisar`, `GET /health`) com limite de requisições por IP.
+- **Histórico local interativo** (SQLite opt-in via `HISTORICO_LOCAL=1`) com evolução da nota, delta vs. análise anterior e reabertura de análises salvas.
+- Ocultação opcional (ativa por padrão) de CPF, e-mail e telefone antes do envio do texto (LGPD) em todos os fluxos.
+- **API REST v1** (`POST /api/v1/analisar`, `POST /api/v1/analisar/arquivo`, `POST /api/v1/ranking`, `GET /health`) com rate limit thread-safe, CORS configurável, `X-Request-ID` e logs estruturados em JSON.
+- **Integração opcional Streamlit → FastAPI** via `API_BASE_URL` (ativada automaticamente no `docker-compose.yml`).
 
 ## Arquitetura
 
@@ -49,18 +50,19 @@ flowchart LR
 
 ### Decisões técnicas
 
-- **Saída estruturada com Pydantic**: o Gemini responde em JSON conforme um schema; a resposta é validada e a nota é limitada a 0–100. Respostas fora do formato viram erro amigável, não exceção.
-- **Defesa contra *prompt injection***: currículo e vaga ficam entre tags delimitadoras que são neutralizadas se aparecerem no texto, e o prompt do sistema manda ignorar instruções contidas nos dados.
-- **Privacidade primeiro**: CPF, e-mail e telefone são ocultados antes do envio; o arquivo não é salvo; o histórico guarda só o resultado (nunca o texto do currículo) e é opt-in.
-- **Resiliência**: retry com backoff exponencial apenas para erros transitórios (429, 503, timeout); erros permanentes (chave inválida) falham imediatamente. Resultados idênticos vêm de um cache LRU em memória.
-- **Núcleo independente de interface**: Streamlit e FastAPI usam o mesmo `src/`, o que facilita testar sem a UI.
+Veja os registros completos em [`docs/adr/`](docs/adr/):
+
+- **Saída estruturada + cálculo determinístico ([ADR 0001](docs/adr/0001-saida-estruturada-e-calculo-deterministico.md))**: o Gemini retorna 4 critérios reais (`CriteriosNota`) via Pydantic e a nota final ponderada é calculada no Python. O núcleo usa um contrato `ProvedorLLM` (`Protocol`), desacoplando a regra de negócio do SDK do Google.
+- **Privacidade primeiro ([ADR 0002](docs/adr/0002-privacidade-lgpd-e-historico-opt-in.md))**: CPF, e-mail e telefone são ocultados antes do envio em todos os fluxos; o arquivo não é salvo; o histórico guarda só o resultado e é opt-in.
+- **Defesa contra *prompt injection*, SSRF e ZIP bombs ([ADR 0003](docs/adr/0003-defesa-ssrf-e-limites-de-parsing.md))**: tags delimitadoras neutralizadas, bloqueio de IPs não globais (`ip.is_global`), validação de `Content-Type` e checagem do tamanho descomprimido em `.docx`.
+- **Resiliência e concorrência**: retry com backoff exponencial para erros transitórios, cache LRU thread-safe com TTL, rate limiter thread-safe com limpeza de memória e ranking paralelo de vagas.
+- **Observabilidade e qualidade de IA**: logs estruturados em JSON com `X-Request-ID`, métricas de cache em `/health` e suíte de avaliação de prompt (`evals/`) executável sob demanda (`pytest -m eval`).
 
 ### Limitações conhecidas
 
-- Os indicadores "Abrangência", "Estrutura" e "Clareza" são estimativas derivadas da nota geral e da proporção de palavras-chave, não medições independentes do modelo.
 - A importação por link não funciona em páginas que exigem login ou renderizam via JavaScript (ex.: LinkedIn); nesses casos, cole o texto.
 - PDFs escaneados (imagem) não têm texto extraível; não há OCR.
-- A nota vem de um modelo de linguagem e pode variar um pouco entre execuções.
+- As subnotas vêm de um modelo de linguagem e podem variar levemente entre execuções (a temperatura baixa `0.2` reduz a variância).
 
 ## Estrutura do projeto
 
@@ -127,9 +129,14 @@ uvicorn api.main:app --reload
 Documentação interativa em `http://localhost:8000/docs`. Exemplo:
 
 ```bash
-curl -X POST http://localhost:8000/analisar \
+curl -X POST http://localhost:8000/api/v1/analisar \
   -H "Content-Type: application/json" -H "X-Gemini-Key: SUA_CHAVE" \
   -d '{"curriculo": "<texto com 50+ caracteres>", "vaga": "<texto da vaga>", "idioma": "pt"}'
+
+# Upload direto de PDF/DOCX/TXT:
+curl -X POST http://localhost:8000/api/v1/analisar/arquivo \
+  -H "X-Gemini-Key: SUA_CHAVE" \
+  -F "arquivo=@curriculo.pdf" -F "vaga=<texto da vaga>"
 ```
 
 ### Com Docker
@@ -144,11 +151,12 @@ docker compose up --build
 ```bash
 pip install -r requirements-dev.txt
 pytest                      # testes + cobertura (sem consumir a API do Gemini)
+GEMINI_API_KEY=... pytest -m eval   # avaliação de qualidade do prompt (golden dataset)
 ruff check . && ruff format --check .
-mypy src api
+mypy src api evals
 ```
 
-A CI roda essas verificações em Python 3.11, 3.12 e 3.13 a cada push.
+A CI roda lint, tipos, testes (com cobertura mínima de 85%), análise estática de segurança (`bandit`), auditoria de dependências (`pip-audit`) e build Docker em Python 3.11, 3.12 e 3.13 a cada push.
 
 ## Tecnologias
 
@@ -157,7 +165,7 @@ Python · Streamlit · FastAPI · Google GenAI SDK · Pydantic · SQLite · fpdf
 ## Roadmap
 
 - OCR para PDFs escaneados.
-- Subnotas reais retornadas pelo modelo (no lugar das estimativas).
-- Fazer a interface consumir a API em vez do núcleo diretamente.
+- Autenticação opcional para histórico multiusuário em nuvem.
+- Suporte a provedores alternativos (OpenAI / Ollama local) aproveitando o contrato `ProvedorLLM`.
 
 Contribuições são bem-vindas: veja [CONTRIBUTING.md](CONTRIBUTING.md). Histórico de versões em [CHANGELOG.md](CHANGELOG.md). Licença [MIT](LICENSE).

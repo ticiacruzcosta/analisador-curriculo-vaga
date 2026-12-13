@@ -22,13 +22,26 @@ jobs:
       - name: Lint (ruff)
         run: ruff check . && ruff format --check .
       - name: Tipos (mypy)
-        run: mypy src api
+        run: mypy src api evals
       - name: Testes e cobertura
-        run: pytest --cov-fail-under=75
+        run: pytest --cov-fail-under=85
+
+  seguranca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install bandit pip-audit -r requirements-api.txt
+      - name: Análise estática de segurança (Bandit)
+        run: bandit -c pyproject.toml -r src api
+      - name: Auditoria de dependências (pip-audit)
+        run: pip-audit -r requirements-api.txt
 
   docker:
     runs-on: ubuntu-latest
-    needs: qualidade
+    needs: [qualidade, seguranca]
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t analisador-curriculo-vaga .
